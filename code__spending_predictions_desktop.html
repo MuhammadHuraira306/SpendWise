@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spending Predictions — SpendWise</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'income': '#15803D',
+        'on-income': '#FFFFFF',
+        'income-container': '#DCFCE7',
+        'on-income-container': '#14532D',
+        'expense': '#C23B38',
+        'on-expense': '#FFFFFF',
+        'expense-container': '#FEE2E2',
+        'on-expense-container': '#7F1D1D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'cat-food': '#0F766E',
+        'cat-transport': '#2563EB',
+        'cat-education': '#6D28D9',
+        'cat-shopping': '#D97706',
+        'cat-entertainment': '#BE185D',
+        'light-primary': '#005A52',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E0F0EE',
+        'light-on-primary-container': '#003530',
+        'light-secondary': '#46635F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECE9E1',
+        'light-on-secondary-container': '#2B2F2D',
+        'light-tertiary': '#0284C7',
+        'light-on-tertiary': '#131313',
+        'light-error': '#C23B38',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FAF8F5',
+        'light-on-background': '#171816',
+        'light-surface': '#FAF8F5',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2EC',
+        'light-surface-container': '#EFECE4',
+        'light-surface-container-high': '#E7E3D9',
+        'light-surface-container-highest': '#DFDBD0',
+        'light-on-surface': '#171816',
+        'light-surface-variant': '#F3F0EA',
+        'light-on-surface-variant': '#5C605B',
+        'light-outline': '#727670',
+        'light-outline-variant': '#E4E0D6',
+        'light-inverse-surface': '#1C1E1B',
+        'light-inverse-on-surface': '#F5F2EC',
+        'light-inverse-primary': '#64BAB0',
+        'light-shadow': '#171816',
+        'light-scrim': '#171816',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"DM Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html, body { font-variant-numeric: lining-nums tabular-nums; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside class="hidden md:flex w-60 shrink-0 bg-light-surface-container-low border-r border-light-outline-variant flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <a href="../dashboard-desktop/Dashboard.html" class="flex items-center gap-2.5 px-2.5 py-1.5">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          <span class="font-headline text-headline-sm text-light-on-surface tracking-tight">SpendWise</span>
+        </a>
+        <nav aria-label="Primary" class="flex flex-col gap-1">
+          <a href="../dashboard-desktop/Dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span></a>
+          <a href="../transactions-desktop/Transactions.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Transactions</span></a>
+          <a href="../budgets-desktop/Budgets.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="piggy-bank" class="w-4 h-4"></i><span>Budgets</span></a>
+          <a href="../analytics-desktop/Analytics.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>Analytics</span></a>
+          <a href="../predictions-desktop/Predictions.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-sm border-l-2 border-light-primary bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg shadow-[0_1px_2px_rgba(23,24,22,0.03)]"><i data-lucide="trending-up" class="w-4 h-4 text-light-primary"></i><span>Predictions</span></a>
+          <a href="../settings-desktop/Settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="settings" class="w-4 h-4"></i><span>Settings</span></a>
+        </nav>
+      </div>
+      <div class="border-t border-light-outline-variant p-gutter-md flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+        <div class="min-w-0 flex-1">
+          <p class="font-label text-label-md text-light-on-surface truncate">Hamza Tariq</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate">hamza@spendwise.pk</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-light-background border-b border-light-outline-variant px-gutter-md md:px-gutter-xl py-5 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Spending Predictions</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Estimated forecast for January 2027 based on your historical records</p>
+        </div>
+        <button type="button" onclick="togglePredEmpty()" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">Toggle Insufficient Data State</button>
+      </header>
+
+      <main id="pred-populated" class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Controls + Estimate Disclaimer -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-3 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="inline-flex rounded border border-light-outline-variant bg-light-surface-container-low p-0.5">
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md shadow-[0_1px_2px_rgba(23,24,22,0.04)]">Last 3 months</button>
+              <button type="button" class="px-3 py-1.5 rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">All historical months (6)</button>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer font-body text-body-md text-light-on-surface">
+              <input type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span>Exclude unfinished current month (December 2026)</span>
+            </label>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-body text-body-sm">
+            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>Estimates only — not guaranteed future outcomes
+          </span>
+        </section>
+
+        <!-- Unified Forecast Horizon Panel -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg md:p-gutter-xl">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-end">
+            <div>
+              <p class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">Expected Remaining Balance · Jan 2027</p>
+              <p class="font-display text-display-lg text-light-primary mt-1 tabular-nums">Rs. 86,100</p>
+              <p class="font-body text-body-sm text-income mt-0.5">42.5% projected savings rate</p>
+            </div>
+            <div class="md:border-l md:border-light-outline-variant md:pl-gutter-lg">
+              <p class="font-label text-label-md text-light-on-surface-variant">Predicted Expenses</p>
+              <p class="font-display text-headline-md text-expense mt-1 tabular-nums">Rs. 116,400</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Sep–Nov weighted average</p>
+            </div>
+            <div class="md:border-l md:border-light-outline-variant md:pl-gutter-lg">
+              <p class="font-label text-label-md text-light-on-surface-variant">Expected Income</p>
+              <p class="font-display text-headline-md text-income mt-1 tabular-nums">Rs. 202,500</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Recurring salary + avg freelance</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Historical Trend + Category Predictions -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface">Historical Spending &amp; Forecast</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Actual monthly expenses (solid) vs Jan 2027 estimate (dashed)</p>
+              </div>
+            </header>
+            <svg viewBox="0 0 560 220" class="w-full h-auto" role="img" aria-label="Historical spending trend with January 2027 forecast">
+              <g stroke="#E4E0D6" stroke-width="1" stroke-dasharray="3 3">
+                <line x1="48" y1="30" x2="530" y2="30"></line>
+                <line x1="48" y1="80" x2="530" y2="80"></line>
+                <line x1="48" y1="130" x2="530" y2="130"></line>
+                <line x1="48" y1="180" x2="530" y2="180"></line>
+              </g>
+              <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="end">
+                <text x="42" y="34">150k</text>
+                <text x="42" y="84">100k</text>
+                <text x="42" y="134">50k</text>
+                <text x="42" y="184">0</text>
+              </g>
+              <!-- Budget Ceiling Reference Line (130k = y:50) -->
+              <line x1="48" y1="50" x2="530" y2="50" stroke="#B45309" stroke-width="1.25" stroke-dasharray="4 3"></line>
+              <text x="526" y="45" fill="#78350F" font-family="DM Sans, sans-serif" font-size="10" font-weight="500" text-anchor="end">Budget Ceiling: 130k</text>
+              <!-- Forecast Confidence Band -->
+              <polygon fill="#2563EB" fill-opacity="0.12" points="396,61 496,49 496,77"></polygon>
+              <path fill="none" stroke="#005A52" stroke-width="2.5" stroke-linecap="round" d="M76,78 C116,74 116,70 156,70 C196,70 196,84 236,84 C276,84 276,66 316,66 C356,66 356,61 396,61"></path>
+              <line x1="396" y1="61" x2="496" y2="63" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="6 4"></line>
+              <g fill="#FFFFFF" stroke="#005A52" stroke-width="2">
+                <circle cx="76" cy="78" r="4"></circle><circle cx="156" cy="70" r="4"></circle><circle cx="236" cy="84" r="4"></circle><circle cx="316" cy="66" r="4"></circle><circle cx="396" cy="61" r="4"></circle>
+              </g>
+              <circle cx="496" cy="63" r="5" fill="#2563EB"></circle>
+              <text x="496" y="43" fill="#2563EB" font-family="DM Sans, sans-serif" font-size="10" font-weight="600" text-anchor="middle">116.4k</text>
+              <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="middle">
+                <text x="76" y="204">Jul</text><text x="156" y="204">Aug</text><text x="236" y="204">Sep</text><text x="316" y="204">Oct</text><text x="396" y="204">Nov</text><text x="496" y="204" fill="#2563EB" font-weight="600">Jan (Est.)</text>
+              </g>
+            </svg>
+          </article>
+
+          <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div>
+              <header class="pb-3 border-b border-light-outline-variant">
+                <h2 class="font-headline text-headline-md text-light-on-surface">Predicted by Category</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">January 2027 category estimates</p>
+              </header>
+              <ul class="divide-y divide-light-outline-variant font-body text-body-md mt-2">
+                <li class="py-3 flex items-center justify-between"><span class="text-light-on-surface flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cat-food"></span>Food</span><span class="tabular-nums font-medium text-light-on-surface">Rs. 35,800</span></li>
+                <li class="py-3 flex items-center justify-between"><span class="text-light-on-surface flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cat-education"></span>Education</span><span class="tabular-nums font-medium text-light-on-surface">Rs. 23,500</span></li>
+                <li class="py-3 flex items-center justify-between"><span class="text-light-on-surface flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cat-shopping"></span>Shopping</span><span class="tabular-nums font-medium text-light-on-surface">Rs. 21,900</span></li>
+                <li class="py-3 flex items-center justify-between"><span class="text-light-on-surface flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cat-transport"></span>Transportation</span><span class="tabular-nums font-medium text-light-on-surface">Rs. 19,400</span></li>
+                <li class="py-3 flex items-center justify-between"><span class="text-light-on-surface flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cat-entertainment"></span>Entertainment</span><span class="tabular-nums font-medium text-light-on-surface">Rs. 15,800</span></li>
+              </ul>
+            </div>
+            <div class="p-3.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-sm text-light-on-surface-variant">
+              <strong class="text-light-on-surface">Methodology:</strong> Calculated using a 3-month weighted moving average of completed months, giving slightly higher weight to recent spending patterns.
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <!-- Insufficient Historical Data Empty State -->
+      <main id="pred-empty" hidden class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto">
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-12 text-center flex flex-col items-center gap-3">
+          <div class="w-56 h-36 rounded border border-light-outline-variant overflow-hidden bg-light-surface-container-low mb-1">
+            <img src="images/image_1.png" alt="Empty linen financial journal" class="w-full h-full object-cover">
+          </div>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Insufficient historical data for predictions</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant max-w-md">SpendWise requires at least 2 completed months of expense records to generate reliable spending estimates. Keep logging your transactions to unlock forecasts.</p>
+          <a href="../add-transaction-desktop/AddTransaction.html" class="mt-2 px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Record a Transaction</a>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    function togglePredEmpty() {
+      const p = document.getElementById('pred-populated');
+      const e = document.getElementById('pred-empty');
+      p.hidden = !p.hidden;
+      e.hidden = !e.hidden;
+    }
+    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+  </script>
+
+
+</body></html>
