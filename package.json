@@ -1,0 +1,12 @@
+{
+  "name": "spendwise",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Launcher scripts for the SpendWise procedural C++ HTTP server and HTML/CSS/JS frontend.",
+  "scripts": {
+    "dev": "sh -c '[ -x ./spendwise ] || make; exec ./spendwise'",
+    "build": "make",
+    "start": "sh -c '[ -x ./spendwise ] || make; exec ./spendwise'",
+    "lint": "sh -c 'for f in frontend/assets/js/*.js frontend/assets/js/pages/*.js; do node --check \"$f\" || exit 1; done'"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "SpendWise",
+  "description": "Personal expense tracker with income and expense records, category budget limits, analytics, and next-month spending predictions.",
+  "requestFramePermissions": []
+}

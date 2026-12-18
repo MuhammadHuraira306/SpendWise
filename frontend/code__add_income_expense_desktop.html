@@ -1,0 +1,306 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Income &amp; Expense — SpendWise</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'income': '#15803D',
+        'on-income': '#FFFFFF',
+        'income-container': '#DCFCE7',
+        'on-income-container': '#14532D',
+        'expense': '#C23B38',
+        'on-expense': '#FFFFFF',
+        'expense-container': '#FEE2E2',
+        'on-expense-container': '#7F1D1D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'cat-food': '#0F766E',
+        'cat-transport': '#2563EB',
+        'cat-education': '#6D28D9',
+        'cat-shopping': '#D97706',
+        'cat-entertainment': '#BE185D',
+        'light-primary': '#005A52',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E0F0EE',
+        'light-on-primary-container': '#003530',
+        'light-secondary': '#46635F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECE9E1',
+        'light-on-secondary-container': '#2B2F2D',
+        'light-tertiary': '#0284C7',
+        'light-on-tertiary': '#131313',
+        'light-error': '#C23B38',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FAF8F5',
+        'light-on-background': '#171816',
+        'light-surface': '#FAF8F5',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2EC',
+        'light-surface-container': '#EFECE4',
+        'light-surface-container-high': '#E7E3D9',
+        'light-surface-container-highest': '#DFDBD0',
+        'light-on-surface': '#171816',
+        'light-surface-variant': '#F3F0EA',
+        'light-on-surface-variant': '#5C605B',
+        'light-outline': '#727670',
+        'light-outline-variant': '#E4E0D6',
+        'light-inverse-surface': '#1C1E1B',
+        'light-inverse-on-surface': '#F5F2EC',
+        'light-inverse-primary': '#64BAB0',
+        'light-shadow': '#171816',
+        'light-scrim': '#171816',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"DM Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html, body { font-variant-numeric: lining-nums tabular-nums; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Editorial Left Sidebar -->
+    <aside class="hidden md:flex w-60 shrink-0 bg-light-surface-container-low border-r border-light-outline-variant flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <a href="code__dashboard_desktop.html" class="flex items-center gap-2.5 px-2.5 py-1.5">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface tracking-tight">SpendWise</span>
+        </a>
+        <nav aria-label="Primary" class="flex flex-col gap-1">
+          <a href="code__dashboard_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span></a>
+          <a href="code__transactions_desktop.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-sm border-l-2 border-light-primary bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg shadow-[0_1px_2px_rgba(23,24,22,0.03)]"><i data-lucide="arrow-left-right" class="w-4 h-4 text-light-primary"></i><span>Transactions</span></a>
+          <a href="code__budgets_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="piggy-bank" class="w-4 h-4"></i><span>Budgets</span></a>
+          <a href="code__analytics_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>Analytics</span></a>
+          <a href="code__spending_predictions_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="trending-up" class="w-4 h-4"></i><span>Predictions</span></a>
+          <a href="code__settings_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg"><i data-lucide="settings" class="w-4 h-4"></i><span>Settings</span></a>
+        </nav>
+      </div>
+      <div class="border-t border-light-outline-variant p-gutter-md flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+        <div class="min-w-0 flex-1">
+          <p class="font-label text-label-md text-light-on-surface truncate">Hamza Tariq</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate">hamza@spendwise.pk</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-light-background border-b border-light-outline-variant px-gutter-md md:px-gutter-xl py-5 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Record Transaction</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Add a new income or expense entry in PKR</p>
+        </div>
+        <a href="code__transactions_desktop.html" class="inline-flex items-center gap-2 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
+          <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Back to Transactions</span>
+        </a>
+      </header>
+
+      <main class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+        <!-- Add Income Panel -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded bg-income-container text-on-income-container inline-flex items-center justify-center">
+                <i data-lucide="arrow-down-left" class="w-5 h-5" aria-hidden="true"></i>
+              </span>
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Add Income</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Salary, freelance, or other earnings</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">Income</span>
+          </header>
+
+          <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); document.getElementById(&#39;income-toast&#39;).hidden = false;">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Amount (PKR) <span class="text-expense">*</span></span>
+              <div class="relative flex items-center">
+                <span class="absolute left-3 font-label text-label-md text-light-on-surface-variant">Rs.</span>
+                <input type="number" min="1" value="45000" placeholder="e.g. 50000" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md font-medium text-light-on-surface tabular-nums focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              </div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Enter positive amount in Pakistani Rupees</span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Date <span class="text-expense">*</span></span>
+              <input type="date" value="2026-12-18" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Description <span class="text-expense">*</span></span>
+              <input type="text" value="UI Consulting Retainer — December" placeholder="e.g. Monthly Salary, Client Invoice" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            </label>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="reset" class="px-gutter-md py-2.5 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">Reset</button>
+              <button type="submit" class="inline-flex items-center gap-2 px-gutter-md py-2.5 rounded bg-income text-on-income hover:opacity-90 font-label text-label-lg">
+                <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Save Income</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="income-toast" class="px-3 py-2.5 rounded bg-income-container text-on-income-container flex items-center justify-between gap-2 font-body text-body-sm">
+            <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>Income saved: + Rs. 45,000 added to December balance.</span>
+          </div>
+        </section>
+
+        <!-- Add Expense Panel (with validation state) -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded bg-expense-container text-on-expense-container inline-flex items-center justify-center">
+                <i data-lucide="arrow-up-right" class="w-5 h-5" aria-hidden="true"></i>
+              </span>
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Add Expense</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Categorized spending against monthly budgets</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Expense</span>
+          </header>
+
+          <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault();">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Amount (PKR) <span class="text-expense">*</span></span>
+              <div class="relative flex items-center">
+                <span class="absolute left-3 font-label text-label-md text-light-on-surface-variant">Rs.</span>
+                <input type="number" value="0" aria-invalid="true" class="w-full rounded border border-expense bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md font-medium text-light-on-surface tabular-nums focus:border-expense focus:ring-1 focus:ring-expense focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              </div>
+              <span role="alert" class="font-body text-body-sm text-expense flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>Please enter an amount greater than Rs. 0.</span>
+            </label>
+
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Category <span class="text-expense">*</span></span>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <label class="flex items-center gap-2 px-3 py-2 rounded border border-light-primary bg-light-primary-container text-light-on-primary-container cursor-pointer font-label text-label-md">
+                  <input type="radio" name="exp-cat" value="Food" checked class="text-light-primary focus:ring-light-primary">
+                  <span>Food</span>
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface cursor-pointer font-label text-label-md">
+                  <input type="radio" name="exp-cat" value="Transportation" class="text-light-primary focus:ring-light-primary">
+                  <span>Transportation</span>
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface cursor-pointer font-label text-label-md">
+                  <input type="radio" name="exp-cat" value="Education" class="text-light-primary focus:ring-light-primary">
+                  <span>Education</span>
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface cursor-pointer font-label text-label-md">
+                  <input type="radio" name="exp-cat" value="Shopping" class="text-light-primary focus:ring-light-primary">
+                  <span>Shopping</span>
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface cursor-pointer font-label text-label-md">
+                  <input type="radio" name="exp-cat" value="Entertainment" class="text-light-primary focus:ring-light-primary">
+                  <span>Entertainment</span>
+                </label>
+              </div>
+            </div>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Date <span class="text-expense">*</span></span>
+              <input type="date" value="2026-12-18" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Description <span class="text-expense">*</span></span>
+              <input type="text" placeholder="e.g. Lunch at Kolachi, Careem ride" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            </label>
+
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="reset" class="px-gutter-md py-2.5 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">Cancel</button>
+              <button type="submit" class="inline-flex items-center gap-2 px-gutter-md py-2.5 rounded bg-expense text-on-expense hover:opacity-90 font-label text-label-lg">
+                <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Save Expense</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+
+
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/format.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/pages/add-transaction.js"></script>
+</body></html>

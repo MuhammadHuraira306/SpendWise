@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpendWise — Personal Expense Tracker</title>
+  <script src="assets/js/api.js"></script>
+  <script>
+    (async function () {
+      const mobile = window.innerWidth < 768;
+      try {
+        await window.SW_API.get('/api/auth/me', { suppress401Redirect: true });
+        window.location.replace(mobile ? 'code__dashboard_mobile.html' : 'code__dashboard_desktop.html');
+      } catch (_) {
+        window.location.replace(mobile ? 'code__login_mobile.html' : 'code__login_desktop.html');
+      }
+    })();
+  </script>
+</head>
+<body style="background:#FAF8F5;color:#171816;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+  <p>Loading SpendWise...</p>
+</body>
+</html>

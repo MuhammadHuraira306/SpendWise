@@ -1,0 +1,594 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — SpendWise</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'income': '#15803D',
+        'on-income': '#FFFFFF',
+        'income-container': '#DCFCE7',
+        'on-income-container': '#14532D',
+        'expense': '#C23B38',
+        'on-expense': '#FFFFFF',
+        'expense-container': '#FEE2E2',
+        'on-expense-container': '#7F1D1D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'cat-food': '#0F766E',
+        'cat-transport': '#2563EB',
+        'cat-education': '#6D28D9',
+        'cat-shopping': '#D97706',
+        'cat-entertainment': '#BE185D',
+        'light-primary': '#005A52',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E0F0EE',
+        'light-on-primary-container': '#003530',
+        'light-secondary': '#46635F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECE9E1',
+        'light-on-secondary-container': '#2B2F2D',
+        'light-tertiary': '#0284C7',
+        'light-on-tertiary': '#131313',
+        'light-error': '#C23B38',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FAF8F5',
+        'light-on-background': '#171816',
+        'light-surface': '#FAF8F5',
+        'light-surface-dim': '#EAE6DD',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2EC',
+        'light-surface-container': '#EFECE4',
+        'light-surface-container-high': '#E7E3D9',
+        'light-surface-container-highest': '#DFDBD0',
+        'light-on-surface': '#171816',
+        'light-surface-variant': '#F3F0EA',
+        'light-on-surface-variant': '#5C605B',
+        'light-outline': '#727670',
+        'light-outline-variant': '#E4E0D6',
+        'light-inverse-surface': '#1C1E1B',
+        'light-inverse-on-surface': '#F5F2EC',
+        'light-inverse-primary': '#64BAB0',
+        'light-shadow': '#171816',
+        'light-scrim': '#171816',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"DM Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html, body { font-variant-numeric: lining-nums tabular-nums; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Editorial Left Sidebar -->
+    <aside class="hidden md:flex w-60 shrink-0 bg-light-surface-container-low border-r border-light-outline-variant flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <a href="code__dashboard_desktop.html" class="flex items-center gap-2.5 px-2.5 py-1.5">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface tracking-tight" data-design-text-token="headline-sm">SpendWise</span>
+        </a>
+
+        <nav aria-label="Primary" class="flex flex-col gap-1">
+          <a href="code__dashboard_desktop.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-sm border-l-2 border-light-primary bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg shadow-[0_1px_2px_rgba(23,24,22,0.03)]">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-light-primary shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="code__transactions_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Transactions</span>
+          </a>
+          <a href="code__budgets_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="piggy-bank" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Budgets</span>
+          </a>
+          <a href="code__analytics_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Analytics</span>
+          </a>
+          <a href="code__spending_predictions_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="trending-up" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Predictions</span>
+          </a>
+          <a href="code__settings_desktop.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- User Profile Footer -->
+      <div class="border-t border-light-outline-variant p-gutter-md flex flex-col gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Hamza Tariq</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">hamza@spendwise.pk</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="code__settings_desktop.html" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="user-cog" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Profile</span>
+          </a>
+          <a href="code__login_desktop.html" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="log-out" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Log out</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-light-background border-b border-light-outline-variant px-gutter-md md:px-gutter-xl py-5 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Dashboard</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">December 2026 financial overview · Sample ledger in PKR</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="code__add_income_expense_desktop.html" class="inline-flex items-center gap-2 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-income hover:bg-income-container font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="plus-circle" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Add Income</span>
+          </a>
+          <a href="code__add_income_expense_desktop.html" class="inline-flex items-center gap-2 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg transition-opacity duration-state-change">
+            <i data-lucide="minus-circle" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Add Expense</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Editorial Financial Command Center: Asymmetrical Hero Band -->
+        <section aria-label="Financial overview" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Primary Total Balance Focal Panel -->
+          <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant border-t-2 border-t-light-primary rounded-md p-gutter-lg md:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+              <div>
+                <p class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant" data-design-text-token="label-md">Total Net Balance</p>
+                <p class="font-display text-display-lg text-light-on-surface mt-2 tabular-nums" data-design-text-token="display-lg">Rs. 148,250</p>
+                <p class="font-body text-body-sm text-income mt-1.5 inline-flex items-center gap-1.5 tabular-nums" data-design-text-token="body-sm">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  <span>+12.4% (+Rs. 16,350) compared to November</span>
+                </p>
+              </div>
+              <div class="flex flex-col items-end gap-2">
+                <span class="px-2.5 py-1 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Healthy Position</span>
+                <svg viewBox="0 0 112 32" class="w-28 h-8" role="img" aria-label="6-month balance growth sparkline">
+                  <defs>
+                    <linearGradient id="balSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#005A52" stop-opacity="0.18"></stop>
+                      <stop offset="100%" stop-color="#005A52" stop-opacity="0"></stop>
+                    </linearGradient>
+                  </defs>
+                  <path d="M2 26 C20 25, 34 21, 50 18 C68 15, 84 11, 110 4 L110 30 L2 30 Z" fill="url(#balSparkGrad)"></path>
+                  <path d="M2 26 C20 25, 34 21, 50 18 C68 15, 84 11, 110 4" fill="none" stroke="#005A52" stroke-width="1.75" stroke-linecap="round"></path>
+                  <circle cx="110" cy="4" r="2.5" fill="#005A52"></circle>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Unified Inline Summary Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+              <div>
+                <p class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Monthly Income</p>
+                <p class="font-display text-headline-md text-income mt-1 tabular-nums">+ Rs. 210,000</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5 tabular-nums">+8.2% vs Nov</p>
+              </div>
+              <div class="sm:border-l sm:border-light-outline-variant sm:pl-gutter-md">
+                <p class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Monthly Expenses</p>
+                <p class="font-display text-headline-md text-expense mt-1 tabular-nums">- Rs. 114,750</p>
+                <p class="font-body text-body-sm text-income mt-0.5 tabular-nums">-4.1% lower vs Nov</p>
+              </div>
+              <div class="sm:border-l sm:border-light-outline-variant sm:pl-gutter-md">
+                <p class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Monthly Savings</p>
+                <p class="font-display text-headline-md text-light-on-surface mt-1 tabular-nums">Rs. 95,250</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5 tabular-nums">45.4% savings rate</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Editorial Budget & Spending Pulse -->
+          <aside class="lg:col-span-5 bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">December Pulse</p>
+                <h2 class="font-headline text-headline-md text-light-on-surface mt-1" data-design-text-token="headline-md">Budget Utilization</h2>
+              </div>
+              <a href="code__budgets_desktop.html" class="font-label text-label-md text-light-primary hover:underline inline-flex items-center gap-1">
+                <span>Adjust</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </a>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex items-baseline justify-between">
+                <span class="font-display text-headline-md text-light-on-surface tabular-nums">88.3%</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Rs. 114,750 / Rs. 130,000</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-light-surface-container-highest overflow-hidden">
+                <div class="h-full bg-warning rounded-full" style="width: 88.3%"></div>
+              </div>
+              <p class="font-body text-body-sm text-on-warning-container tabular-nums flex items-center gap-1.5 mt-0.5">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>2 categories need attention (Shopping exceeded, Food at 85%)</span>
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+              <div>
+                <p class="font-label text-label-sm text-light-on-surface-variant">Highest Category</p>
+                <p class="font-title text-title-md text-light-on-surface mt-0.5">Food</p>
+                <p class="font-body text-body-sm text-expense tabular-nums">Rs. 34,200 (29.8%)</p>
+              </div>
+              <div class="border-l border-light-outline-variant pl-gutter-md">
+                <p class="font-label text-label-sm text-light-on-surface-variant">Jan Forecast</p>
+                <p class="font-title text-title-md text-light-on-surface mt-0.5">Rs. 116,400</p>
+                <a href="code__spending_predictions_desktop.html" class="font-body text-body-sm text-light-primary hover:underline inline-block">View projection →</a>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- Charts Row: Cash Flow + Expense Distribution -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Cash Flow Line Chart -->
+          <article class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Monthly Cash Flow</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Six-month income versus expense trajectory</p>
+              </div>
+              <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 font-label text-label-sm text-light-on-surface-variant">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-income"></span>Income</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-expense"></span>Expenses</span>
+                </div>
+                <select aria-label="Cash flow date range" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <option>Last 6 months</option>
+                  <option>Last 3 months</option>
+                  <option>Full year 2026</option>
+                </select>
+              </div>
+            </header>
+
+            <div class="relative w-full">
+              <svg viewBox="0 0 640 230" class="w-full h-auto" role="img" aria-label="Line chart showing monthly income vs expenses from July to December 2026">
+                <defs>
+                  <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#15803D" stop-opacity="0.14"></stop>
+                    <stop offset="100%" stop-color="#15803D" stop-opacity="0.0"></stop>
+                  </linearGradient>
+                  <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#C23B38" stop-opacity="0.08"></stop>
+                    <stop offset="100%" stop-color="#C23B38" stop-opacity="0.0"></stop>
+                  </linearGradient>
+                </defs>
+                <g stroke="#E4E0D6" stroke-width="1">
+                  <line x1="56" y1="24" x2="620" y2="24" stroke-dasharray="2 3"></line>
+                  <line x1="56" y1="66" x2="620" y2="66" stroke-dasharray="2 3"></line>
+                  <line x1="56" y1="108" x2="620" y2="108" stroke-dasharray="2 3"></line>
+                  <line x1="56" y1="150" x2="620" y2="150" stroke-dasharray="2 3"></line>
+                  <line x1="56" y1="192" x2="620" y2="192"></line>
+                </g>
+                <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="end">
+                  <text x="48" y="28">240k</text>
+                  <text x="48" y="70">180k</text>
+                  <text x="48" y="112">120k</text>
+                  <text x="48" y="154">60k</text>
+                  <text x="48" y="196">0</text>
+                </g>
+                <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="middle">
+                  <text x="80" y="216">Jul</text>
+                  <text x="184" y="216">Aug</text>
+                  <text x="288" y="216">Sep</text>
+                  <text x="392" y="216">Oct</text>
+                  <text x="496" y="216">Nov</text>
+                  <text x="600" y="216" fill="#171816" font-weight="600">Dec</text>
+                </g>
+                <!-- Smooth Gradient Area Fills -->
+                <path fill="url(#incomeGrad)" d="M80,68 C132,66 132,64 184,64 C236,64 236,58 288,58 C340,58 340,62 392,62 C444,62 444,57 496,57 C548,57 548,45 600,45 L600,192 L80,192 Z"></path>
+                <path fill="url(#expenseGrad)" d="M80,124 C132,120 132,116 184,116 C236,116 236,127 288,127 C340,127 340,113 392,113 C444,113 444,110 496,110 C548,110 548,114 600,114 L600,192 L80,192 Z"></path>
+                <!-- Smooth Income & Expense Curves -->
+                <path fill="none" stroke="#15803D" stroke-width="2.25" stroke-linecap="round" d="M80,68 C132,66 132,64 184,64 C236,64 236,58 288,58 C340,58 340,62 392,62 C444,62 444,57 496,57 C548,57 548,45 600,45"></path>
+                <path fill="none" stroke="#C23B38" stroke-width="2.25" stroke-linecap="round" d="M80,124 C132,120 132,116 184,116 C236,116 236,127 288,127 C340,127 340,113 392,113 C444,113 444,110 496,110 C548,110 548,114 600,114"></path>
+                <!-- December Callout Vertical Guide -->
+                <line x1="600" y1="45" x2="600" y2="192" stroke="#E4E0D6" stroke-width="1" stroke-dasharray="2 2"></line>
+                <!-- Data Points -->
+                <g fill="#FFFFFF" stroke="#15803D" stroke-width="2">
+                  <circle cx="80" cy="68" r="3.5"></circle>
+                  <circle cx="184" cy="64" r="3.5"></circle>
+                  <circle cx="288" cy="58" r="3.5"></circle>
+                  <circle cx="392" cy="62" r="3.5"></circle>
+                  <circle cx="496" cy="57" r="3.5"></circle>
+                  <circle cx="600" cy="45" r="4.5" fill="#15803D"></circle>
+                </g>
+                <g fill="#FFFFFF" stroke="#C23B38" stroke-width="2">
+                  <circle cx="80" cy="124" r="3.5"></circle>
+                  <circle cx="184" cy="116" r="3.5"></circle>
+                  <circle cx="288" cy="127" r="3.5"></circle>
+                  <circle cx="392" cy="113" r="3.5"></circle>
+                  <circle cx="496" cy="110" r="3.5"></circle>
+                  <circle cx="600" cy="114" r="4.5" fill="#C23B38"></circle>
+                </g>
+              </svg>
+
+              <div class="mt-3 pt-3 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface">December 2026 Snapshot</span>
+                <div class="flex flex-wrap items-center gap-5 tabular-nums font-body text-body-sm">
+                  <span class="text-income">Income: <strong class="font-semibold">Rs. 210,000</strong></span>
+                  <span class="text-expense">Expenses: <strong class="font-semibold">Rs. 114,750</strong></span>
+                  <span class="text-light-primary">Net Saved: <strong class="font-semibold">+Rs. 95,250</strong></span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Expense Distribution Doughnut -->
+          <article class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header>
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Spending Mix</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">December breakdown by category</p>
+            </header>
+
+            <div class="flex items-center justify-center py-1">
+              <div class="relative w-44 h-44 flex items-center justify-center">
+                <svg viewBox="0 0 160 160" class="w-full h-full -rotate-90" role="img" aria-label="Doughnut chart of December expenses by category">
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="#EFECE4" stroke-width="14"></circle>
+                  <!-- Circumference = 389.56 -->
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="#0F766E" stroke-width="14" stroke-dasharray="116.1 390" stroke-dashoffset="0"></circle>
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="#6D28D9" stroke-width="14" stroke-dasharray="81.4 390" stroke-dashoffset="-116.1"></circle>
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="#D97706" stroke-width="14" stroke-dasharray="79.5 390" stroke-dashoffset="-197.5"></circle>
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="#2563EB" stroke-width="14" stroke-dasharray="62.7 390" stroke-dashoffset="-277.0"></circle>
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="#BE185D" stroke-width="14" stroke-dasharray="49.9 390" stroke-dashoffset="-339.7"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Total Spent</span>
+                  <span class="font-display text-headline-sm text-light-on-surface tabular-nums mt-0.5">Rs. 114,750</span>
+                </div>
+              </div>
+            </div>
+
+            <ul class="divide-y divide-light-outline-variant font-body text-body-sm">
+              <li class="py-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-light-on-surface"><span class="w-2 h-2 rounded-full bg-cat-food"></span>Food</span>
+                <span class="tabular-nums text-light-on-surface-variant">29.8% · <strong class="font-medium text-light-on-surface">Rs. 34,200</strong></span>
+              </li>
+              <li class="py-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-light-on-surface"><span class="w-2 h-2 rounded-full bg-cat-education"></span>Education</span>
+                <span class="tabular-nums text-light-on-surface-variant">20.9% · <strong class="font-medium text-light-on-surface">Rs. 24,000</strong></span>
+              </li>
+              <li class="py-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-light-on-surface"><span class="w-2 h-2 rounded-full bg-cat-shopping"></span>Shopping</span>
+                <span class="tabular-nums text-light-on-surface-variant">20.4% · <strong class="font-medium text-light-on-surface">Rs. 23,450</strong></span>
+              </li>
+              <li class="py-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-light-on-surface"><span class="w-2 h-2 rounded-full bg-cat-transport"></span>Transportation</span>
+                <span class="tabular-nums text-light-on-surface-variant">16.1% · <strong class="font-medium text-light-on-surface">Rs. 18,500</strong></span>
+              </li>
+              <li class="py-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-light-on-surface"><span class="w-2 h-2 rounded-full bg-cat-entertainment"></span>Entertainment</span>
+                <span class="tabular-nums text-light-on-surface-variant">12.8% · <strong class="font-medium text-light-on-surface">Rs. 14,600</strong></span>
+              </li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- Bottom Row: Recent Transactions + Budget Overview -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Recent Transactions -->
+          <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Recent Ledger</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Latest recorded income and expense entries</p>
+              </div>
+              <a href="code__transactions_desktop.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline">
+                <span>View all</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </a>
+            </header>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="border-b border-light-outline-variant">
+                  <tr>
+                    <th scope="col" class="pb-2.5 font-label text-label-md text-light-on-surface-variant">Description</th>
+                    <th scope="col" class="pb-2.5 font-label text-label-md text-light-on-surface-variant">Category</th>
+                    <th scope="col" class="pb-2.5 font-label text-label-md text-light-on-surface-variant">Date</th>
+                    <th scope="col" class="pb-2.5 font-label text-label-md text-light-on-surface-variant text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant font-body text-body-md">
+                  <tr>
+                    <td class="py-3 text-light-on-surface font-medium">Imtiaz Super Market Groceries</td>
+                    <td class="py-3 text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cat-food"></span>Food</span></td>
+                    <td class="py-3 text-light-on-surface-variant tabular-nums">Dec 17, 2026</td>
+                    <td class="py-3 text-right font-medium text-expense tabular-nums">- Rs. 6,450</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 text-light-on-surface font-medium">Freelance UI Design Milestone</td>
+                    <td class="py-3 text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-income"></span>Income</span></td>
+                    <td class="py-3 text-light-on-surface-variant tabular-nums">Dec 15, 2026</td>
+                    <td class="py-3 text-right font-medium text-income tabular-nums">+ Rs. 25,000</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 text-light-on-surface font-medium">University Semester Books</td>
+                    <td class="py-3 text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cat-education"></span>Education</span></td>
+                    <td class="py-3 text-light-on-surface-variant tabular-nums">Dec 13, 2026</td>
+                    <td class="py-3 text-right font-medium text-expense tabular-nums">- Rs. 8,200</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 text-light-on-surface font-medium">Fuel Refill — PSO Station</td>
+                    <td class="py-3 text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cat-transport"></span>Transportation</span></td>
+                    <td class="py-3 text-light-on-surface-variant tabular-nums">Dec 11, 2026</td>
+                    <td class="py-3 text-right font-medium text-expense tabular-nums">- Rs. 4,500</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 text-light-on-surface font-medium">Monthly Salary Deposit</td>
+                    <td class="py-3 text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-income"></span>Income</span></td>
+                    <td class="py-3 text-light-on-surface-variant tabular-nums">Dec 01, 2026</td>
+                    <td class="py-3 text-right font-medium text-income tabular-nums">+ Rs. 185,000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Category Budgets -->
+          <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Category Limits</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Monthly progress against set ceilings</p>
+              </div>
+              <a href="code__budgets_desktop.html" class="font-label text-label-md text-light-primary hover:underline">Manage</a>
+            </header>
+
+            <div class="flex flex-col gap-3.5">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-medium text-light-on-surface flex items-center gap-1.5">
+                    Shopping
+                    <span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">117% Exceeded</span>
+                  </span>
+                  <span class="tabular-nums text-expense font-medium">Rs. 23,450 / Rs. 20,000</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-expense rounded-full" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-medium text-light-on-surface flex items-center gap-1.5">
+                    Education
+                    <span class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">96%</span>
+                  </span>
+                  <span class="tabular-nums text-light-on-surface-variant">Rs. 24,000 / Rs. 25,000</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-warning rounded-full" style="width: 96%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-medium text-light-on-surface flex items-center gap-1.5">
+                    Food
+                    <span class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">85.5%</span>
+                  </span>
+                  <span class="tabular-nums text-light-on-surface-variant">Rs. 34,200 / Rs. 40,000</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-warning rounded-full" style="width: 85.5%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-medium text-light-on-surface">Transportation</span>
+                  <span class="tabular-nums text-light-on-surface-variant">Rs. 18,500 / Rs. 25,000</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-light-primary rounded-full" style="width: 74%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-medium text-light-on-surface">Entertainment</span>
+                  <span class="tabular-nums text-light-on-surface-variant">Rs. 14,600 / Rs. 20,000</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-light-surface-container-low overflow-hidden">
+                  <div class="h-full bg-light-primary rounded-full" style="width: 73%"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+
+
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/format.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/pages/dashboard.js"></script>
+</body></html>
