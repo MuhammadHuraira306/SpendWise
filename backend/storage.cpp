@@ -6,12 +6,15 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <unordered_map>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include <sys/stat.h>
 #endif
 
 static std::string joinPath(const std::string& dir, const std::string& filename) {
@@ -57,6 +60,7 @@ bool atomicWriteFile(const std::string& targetPath, const std::string& content) 
         return false;
     }
 #else
+    ::chmod(tempPath.c_str(), S_IRUSR | S_IWUSR);
     if (std::rename(tempPath.c_str(), targetPath.c_str()) != 0) {
         std::cerr << "[storage] rename failed for: " << targetPath << std::endl;
         std::remove(tempPath.c_str());
@@ -87,13 +91,23 @@ static bool transactionIdExists(const std::vector<Transaction>& list, int id) {
     return false;
 }
 
+static bool isValidHex64(const std::string& s) {
+    if (s.length() != 64) return false;
+    for (size_t i = 0; i < s.length(); i++) {
+        char c = s[i];
+        bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        if (!ok) return false;
+    }
+    return true;
+}
+
 // users.txt format: user_id|name|email|password_hash|date_format
 void loadUsers(AppState& state) {
     state.users.clear();
     std::string path = joinPath(state.dataDir, "users.txt");
     std::ifstream inFile(path);
     if (!inFile) {
-        return; // First run: file does not exist yet
+        return;
     }
 
     std::string line;
@@ -114,13 +128,18 @@ void loadUsers(AppState& state) {
             continue;
         }
         u.name = sanitizeField(parts[1]);
-        u.email = toLower(trim(parts[2]));
+        std::string rawEmail = parts[2];
+        if (!isValidEmail(rawEmail)) {
+            skipped++;
+            continue;
+        }
+        u.email = toLower(trim(rawEmail));
         u.passwordHash = trim(parts[3]);
         u.dateFormat = (parts.size() == 5 && isValidDateFormat(trim(parts[4])))
             ? trim(parts[4])
             : "MMM DD, YYYY";
 
-        if (u.name.empty() || !isValidEmail(u.email) || u.passwordHash.empty() || emailExists(state.users, u.email)) {
+        if (u.name.empty() || utf8Length(u.name) > 80 || u.passwordHash.empty() || emailExists(state.users, u.email)) {
             skipped++;
             continue;
         }
@@ -153,9 +172,10 @@ void loadTransactions(AppState& state) {
     std::string path = joinPath(state.dataDir, "transactions.txt");
     std::ifstream inFile(path);
     if (!inFile) {
-        return; // First run: file does not exist yet
+        return;
     }
 
+    std::unordered_map<int, int> userCounts;
     std::string line;
     int skipped = 0;
     while (std::getline(inFile, line)) {
@@ -170,6 +190,10 @@ void loadTransactions(AppState& state) {
 
         Transaction t;
         if (!parseStrictInt(parts[0], t.userId) || t.userId <= 0) {
+            skipped++;
+            continue;
+        }
+        if (userCounts[t.userId] >= MAX_TRANSACTIONS) {
             skipped++;
             continue;
         }
@@ -192,14 +216,19 @@ void loadTransactions(AppState& state) {
             skipped++;
             continue;
         }
-        t.amount = roundToCents(rawAmount);
+        long long paisa = rupeesToPaisa(rawAmount);
+        if (paisa <= 0 || paisa > MAX_AMOUNT_PAISA) {
+            skipped++;
+            continue;
+        }
+        t.amount = paisa;
 
         t.category = getCategoryIndex(parts[4]);
         t.date = trim(parts[5]);
         t.description = sanitizeField(parts[6]);
 
-        // Match original SpendWise_Final.cpp validation rules
-        if (!isValidDate(t.date) || t.description.empty()) {
+        if (!isValidDate(t.date) || !isDateWithinAllowedFuture(t.date) ||
+            t.description.empty() || utf8Length(t.description) > 200) {
             skipped++;
             continue;
         }
@@ -213,6 +242,7 @@ void loadTransactions(AppState& state) {
         }
 
         state.transactions.push_back(t);
+        userCounts[t.userId]++;
     }
 
     std::cout << "[storage] Loaded " << state.transactions.size() << " transaction(s)";
@@ -227,7 +257,7 @@ bool saveTransactions(const AppState& state) {
         oss << t.userId << "|"
             << t.id << "|"
             << getTypeName(t.type) << "|"
-            << formatAmountTwoDecimals(t.amount) << "|"
+            << formatPaisaTwoDecimals(t.amount) << "|"
             << getCategoryName(t.category) << "|"
             << t.date << "|"
             << sanitizeField(t.description)
@@ -237,13 +267,12 @@ bool saveTransactions(const AppState& state) {
 }
 
 // budgets.txt format: user_id|category|month|budget_limit
-// where month is "YYYY-MM" or "DEFAULT"
 void loadBudgets(AppState& state) {
     state.budgets.clear();
     std::string path = joinPath(state.dataDir, "budgets.txt");
     std::ifstream inFile(path);
     if (!inFile) {
-        return; // First run: file does not exist yet
+        return;
     }
 
     std::string line;
@@ -270,7 +299,12 @@ void loadBudgets(AppState& state) {
             skipped++;
             continue;
         }
-        b.limit = roundToCents(rawLimit);
+        long long limitPaisa = rupeesToPaisa(rawLimit);
+        if (limitPaisa < 0 || limitPaisa > MAX_AMOUNT_PAISA) {
+            skipped++;
+            continue;
+        }
+        b.limit = limitPaisa;
 
         if (b.category < 0 || b.category >= NUM_CATEGORIES) {
             skipped++;
@@ -281,7 +315,6 @@ void loadBudgets(AppState& state) {
             continue;
         }
 
-        // Upsert in case duplicate entry exists in file
         bool replaced = false;
         for (size_t i = 0; i < state.budgets.size(); i++) {
             if (state.budgets[i].userId == b.userId &&
@@ -309,10 +342,86 @@ bool saveBudgets(const AppState& state) {
         oss << b.userId << "|"
             << getCategoryName(b.category) << "|"
             << b.month << "|"
-            << formatAmountTwoDecimals(b.limit)
+            << formatPaisaTwoDecimals(b.limit)
             << "\n";
     }
     return atomicWriteFile(joinPath(state.dataDir, "budgets.txt"), oss.str());
+}
+
+// sessions.txt format: token_hash|user_id|expires_at
+void loadSessions(AppState& state) {
+    state.sessions.clear();
+    std::string path = joinPath(state.dataDir, "sessions.txt");
+    std::ifstream inFile(path);
+    if (!inFile) {
+        return;
+    }
+
+    long long now = getCurrentUnixTime();
+    std::string line;
+    int skipped = 0;
+    while (std::getline(inFile, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+
+        std::vector<std::string> parts = splitLine(line, '|');
+        if (parts.size() != 3) {
+            skipped++;
+            continue;
+        }
+
+        Session s;
+        s.tokenHash = toLower(trim(parts[0]));
+        if (!isValidHex64(s.tokenHash)) {
+            skipped++;
+            continue;
+        }
+        if (!parseStrictInt(parts[1], s.userId) || s.userId <= 0 || !userIdExists(state.users, s.userId)) {
+            skipped++;
+            continue;
+        }
+        if (!parseStrictLongLong(parts[2], s.expiresAt) || s.expiresAt <= now) {
+            skipped++;
+            continue;
+        }
+
+        bool duplicate = false;
+        for (size_t i = 0; i < state.sessions.size(); i++) {
+            if (state.sessions[i].tokenHash == s.tokenHash) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (duplicate) {
+            skipped++;
+            continue;
+        }
+
+        state.sessions.push_back(s);
+    }
+
+    // Rewrite file immediately if any expired/invalid sessions were pruned
+    if (skipped > 0) {
+        saveSessions(state);
+    }
+
+    std::cout << "[storage] Loaded " << state.sessions.size() << " active session(s)";
+    if (skipped > 0) std::cout << " (" << skipped << " expired/invalid removed)";
+    std::cout << std::endl;
+}
+
+bool saveSessions(const AppState& state) {
+    std::ostringstream oss;
+    long long now = getCurrentUnixTime();
+    for (size_t i = 0; i < state.sessions.size(); i++) {
+        const Session& s = state.sessions[i];
+        if (s.expiresAt <= now) continue;
+        oss << s.tokenHash << "|"
+            << s.userId << "|"
+            << s.expiresAt
+            << "\n";
+    }
+    return atomicWriteFile(joinPath(state.dataDir, "sessions.txt"), oss.str());
 }
 
 void loadAllData(AppState& state) {
@@ -320,4 +429,5 @@ void loadAllData(AppState& state) {
     loadUsers(state);
     loadTransactions(state);
     loadBudgets(state);
+    loadSessions(state);
 }

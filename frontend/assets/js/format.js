@@ -8,11 +8,11 @@
   const CATEGORY_COLORS = ['#0F766E', '#2563EB', '#6D28D9', '#D97706', '#BE185D'];
   const CATEGORY_ICONS = ['utensils', 'car', 'graduation-cap', 'shopping-bag', 'film'];
   const CATEGORY_BADGE_CLASSES = [
-    'bg-light-primary-container text-light-on-primary-container',
-    'bg-[#DBEAFE] text-[#1E40AF]',
-    'bg-[#EDE9FE] text-[#5B21B6]',
-    'bg-warning-container text-on-warning-container',
-    'bg-[#FCE7F3] text-[#9D174D]',
+    'sw-badge-food',
+    'sw-badge-transport',
+    'sw-badge-education',
+    'sw-badge-shopping',
+    'sw-badge-entertainment',
   ];
 
   function escapeHtml(str) {
@@ -28,9 +28,7 @@
     const o = opts || {};
     const num = Number(amount) || 0;
     const normalized = Math.abs(num) < 0.005 ? 0 : num;
-    const decimals = (o.decimals !== undefined)
-      ? o.decimals
-      : (Math.abs(normalized % 1) < 0.005 ? 0 : 2);
+    const decimals = (o.decimals !== undefined) ? o.decimals : 2;
     const absStr = Math.abs(normalized).toLocaleString('en-US', {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,

@@ -14,6 +14,10 @@
 int main(int argc, char* argv[]) {
     AppState state;
     state.dataDir = "data";
+    const char* envDataDir = std::getenv("DATA_DIR");
+    if (envDataDir != nullptr && envDataDir[0] != '\0') {
+        state.dataDir = envDataDir;
+    }
 
     int port = 3000;
     const char* envPort = std::getenv("PORT");
@@ -28,6 +32,12 @@ int main(int argc, char* argv[]) {
         if (parseStrictInt(argv[1], parsed) && parsed > 0 && parsed <= 65535) {
             port = parsed;
         }
+    }
+
+    std::string host = "127.0.0.1";
+    const char* envHost = std::getenv("HOST");
+    if (envHost != nullptr && envHost[0] != '\0') {
+        host = trim(envHost);
     }
 
     std::cout << "==========================================" << std::endl;
@@ -63,11 +73,18 @@ int main(int argc, char* argv[]) {
         res.set_content(R"({"error":"Internal server error."})", "application/json");
     });
 
-    // Prevent browser/bfcache from storing authenticated HTML pages with sensitive data
+    // Prevent browser/bfcache from storing authenticated HTML pages with sensitive data,
+    // and ensure JS/CSS assets revalidate so mobile clients never run stale cached UI code
     server.set_post_routing_handler([](const httplib::Request& req, httplib::Response& res) {
         std::string ct = res.get_header_value("Content-Type");
         if (ct.find("text/html") != std::string::npos || req.path.rfind("/api/", 0) == 0) {
             res.set_header("Cache-Control", "no-store, no-cache, must-revalidate, private");
+            res.set_header("Pragma", "no-cache");
+        } else if (ct.find("javascript") != std::string::npos ||
+                   ct.find("text/css") != std::string::npos ||
+                   (req.path.size() >= 3 && req.path.rfind(".js") == req.path.size() - 3) ||
+                   (req.path.size() >= 4 && req.path.rfind(".css") == req.path.size() - 4)) {
+            res.set_header("Cache-Control", "no-cache, must-revalidate");
             res.set_header("Pragma", "no-cache");
         }
     });
@@ -84,7 +101,7 @@ int main(int argc, char* argv[]) {
         std::cout << "[server] Warning: ./frontend directory not found; API-only mode." << std::endl;
     }
 
-    // Friendly 404 handler (JSON for /api/*, Stitch 404 page or plain text otherwise)
+    // Friendly 404 handler (JSON for /api/*, 404 page or plain text otherwise)
     server.set_error_handler([frontendDir](const httplib::Request& req, httplib::Response& res) {
         if (req.path.rfind("/api/", 0) == 0) {
             if (res.body.empty()) {
@@ -105,11 +122,14 @@ int main(int argc, char* argv[]) {
         }
     });
 
-    std::cout << "[server] Listening on http://0.0.0.0:" << port << std::endl;
-    std::cout << "[server] Note: In-memory sessions reset when the server restarts." << std::endl;
+    if (host == "0.0.0.0") {
+        std::cout << "[server] WARNING: Binding to 0.0.0.0 exposes this plain-HTTP academic server to all network interfaces!" << std::endl;
+    }
+    std::cout << "[server] Data directory: " << state.dataDir << std::endl;
+    std::cout << "[server] Listening on http://" << host << ":" << port << std::endl;
 
-    if (!server.listen("0.0.0.0", port)) {
-        std::cerr << "[server] Failed to bind to port " << port << std::endl;
+    if (!server.listen(host, port)) {
+        std::cerr << "[server] Failed to bind to " << host << ":" << port << std::endl;
         return 1;
     }
     return 0;

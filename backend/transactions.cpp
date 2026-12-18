@@ -32,7 +32,6 @@ std::vector<Transaction> getUserTransactionsForMonth(
     return result;
 }
 
-// Returns the next unused ID (preserved from SpendWise_Final.cpp)
 int generateNextId(const std::vector<Transaction>& list) {
     int maxId = 0;
     for (size_t i = 0; i < list.size(); i++) {
@@ -41,7 +40,6 @@ int generateNextId(const std::vector<Transaction>& list) {
     return maxId + 1;
 }
 
-// Returns index in list with matching ID, or -1 (preserved from SpendWise_Final.cpp)
 int findIndexById(const std::vector<Transaction>& list, int id) {
     for (size_t i = 0; i < list.size(); i++) {
         if (list[i].id == id) return static_cast<int>(i);
@@ -49,7 +47,6 @@ int findIndexById(const std::vector<Transaction>& list, int id) {
     return -1;
 }
 
-// Strictly enforces ownership: only returns index if BOTH userId AND id match
 int findUserTransactionIndexById(const AppState& state, int userId, int id) {
     for (size_t i = 0; i < state.transactions.size(); i++) {
         if (state.transactions[i].id == id && state.transactions[i].userId == userId) {
@@ -59,28 +56,28 @@ int findUserTransactionIndexById(const AppState& state, int userId, int id) {
     return -1;
 }
 
-// Validates and attaches original balance + 80%/100% budget warnings for an expense
+// Warns only when expenses exceed income within the transaction's own month + 80%/100% category budget alerts
 static void collectExpenseWarnings(
     const AppState& state,
     int userId,
     const Transaction& txn,
     std::vector<TransactionWarning>& outWarnings
 ) {
-    std::vector<Transaction> userTxns = getUserTransactions(state, userId);
-    double income = calculateTotalRecursive(userTxns, INCOME, 0);
-    double expense = calculateTotalRecursive(userTxns, EXPENSE, 0);
-    if (expense > income + TOLERANCE) {
+    std::string monthKey = getMonthKey(txn.date);
+    std::vector<Transaction> monthTxns = getUserTransactionsForMonth(state, userId, monthKey);
+
+    long long monthIncome = calculateTotal(monthTxns, INCOME);
+    long long monthExpense = calculateTotal(monthTxns, EXPENSE);
+    if (monthExpense > monthIncome) {
         TransactionWarning w;
         w.level = "overspending";
-        w.message = "Warning: your total expenses exceed your total income!";
+        w.message = "Warning: your expenses exceed your income for " + monthKey + "!";
         outWarnings.push_back(w);
     }
 
-    std::string monthKey = getMonthKey(txn.date);
-    double limits[NUM_CATEGORIES];
+    long long limits[NUM_CATEGORIES];
     getEffectiveBudgetLimits(state, userId, monthKey, limits);
 
-    std::vector<Transaction> monthTxns = getUserTransactionsForMonth(state, userId, monthKey);
     BudgetAlert alert = evaluateBudgetAlert(monthTxns, limits, txn.category);
     if (alert.level == "exceeded" || alert.level == "warning") {
         TransactionWarning w;
@@ -123,8 +120,8 @@ bool addTransactionForUser(
         outHttpStatus = 400;
         return false;
     }
-    double amount = roundToCents(rawAmount);
-    if (!(amount > 0.0 && amount <= MAX_AMOUNT)) {
+    long long amountPaisa = rupeesToPaisa(rawAmount);
+    if (amountPaisa <= 0 || amountPaisa > MAX_AMOUNT_PAISA) {
         outError = "Invalid amount. Enter a number greater than 0 (up to 1,000,000,000).";
         outHttpStatus = 400;
         return false;
@@ -142,9 +139,14 @@ bool addTransactionForUser(
         outHttpStatus = 400;
         return false;
     }
+    if (!isDateWithinAllowedFuture(cleanDate)) {
+        outError = "Future dates more than 1 day ahead are not allowed.";
+        outHttpStatus = 400;
+        return false;
+    }
 
     std::string cleanDesc = sanitizeField(description);
-    if (cleanDesc.empty() || cleanDesc.length() > 200) {
+    if (cleanDesc.empty() || utf8Length(cleanDesc) > 200) {
         outError = "Description cannot be empty (max 200 characters).";
         outHttpStatus = 400;
         return false;
@@ -154,7 +156,7 @@ bool addTransactionForUser(
     t.userId = userId;
     t.id = generateNextId(state.transactions);
     t.type = type;
-    t.amount = amount;
+    t.amount = amountPaisa;
     t.category = (type == INCOME) ? -1 : category;
     t.date = cleanDate;
     t.description = cleanDesc;
@@ -203,8 +205,8 @@ bool updateTransactionForUser(
         outHttpStatus = 400;
         return false;
     }
-    double amount = roundToCents(rawAmount);
-    if (!(amount > 0.0 && amount <= MAX_AMOUNT)) {
+    long long amountPaisa = rupeesToPaisa(rawAmount);
+    if (amountPaisa <= 0 || amountPaisa > MAX_AMOUNT_PAISA) {
         outError = "Invalid amount. Enter a number greater than 0 (up to 1,000,000,000).";
         outHttpStatus = 400;
         return false;
@@ -216,9 +218,14 @@ bool updateTransactionForUser(
         outHttpStatus = 400;
         return false;
     }
+    if (!isDateWithinAllowedFuture(cleanDate)) {
+        outError = "Future dates more than 1 day ahead are not allowed.";
+        outHttpStatus = 400;
+        return false;
+    }
 
     std::string cleanDesc = sanitizeField(description);
-    if (cleanDesc.empty() || cleanDesc.length() > 200) {
+    if (cleanDesc.empty() || utf8Length(cleanDesc) > 200) {
         outError = "Description cannot be empty (max 200 characters).";
         outHttpStatus = 400;
         return false;
@@ -232,7 +239,7 @@ bool updateTransactionForUser(
     }
 
     Transaction backup = state.transactions[idx];
-    state.transactions[idx].amount = amount;
+    state.transactions[idx].amount = amountPaisa;
     state.transactions[idx].date = cleanDate;
     state.transactions[idx].description = cleanDesc;
     state.transactions[idx].category = isExpense ? category : -1;
@@ -288,9 +295,9 @@ TransactionQueryResult queryTransactionsForUser(
     TransactionQueryResult res;
     std::vector<Transaction> userTxns = getUserTransactions(state, userId);
     res.totalUserCount = static_cast<int>(userTxns.size());
-    res.totalIncome = 0.0;
-    res.totalExpense = 0.0;
-    res.net = 0.0;
+    res.totalIncome = 0;
+    res.totalExpense = 0;
+    res.net = 0;
 
     std::string qSearch = toLower(trim(query.search));
     std::string qType = toLower(trim(query.type));
@@ -339,16 +346,15 @@ TransactionQueryResult queryTransactionsForUser(
         });
     } else if (sortMode == "highest") {
         std::sort(res.items.begin(), res.items.end(), [](const Transaction& a, const Transaction& b) {
-            if (std::fabs(a.amount - b.amount) > TOLERANCE) return a.amount > b.amount;
+            if (a.amount != b.amount) return a.amount > b.amount;
             return a.id > b.id;
         });
     } else if (sortMode == "lowest") {
         std::sort(res.items.begin(), res.items.end(), [](const Transaction& a, const Transaction& b) {
-            if (std::fabs(a.amount - b.amount) > TOLERANCE) return a.amount < b.amount;
+            if (a.amount != b.amount) return a.amount < b.amount;
             return a.id < b.id;
         });
     } else {
-        // Default: newest first
         std::sort(res.items.begin(), res.items.end(), [](const Transaction& a, const Transaction& b) {
             std::string ka = getDateSortKey(a.date);
             std::string kb = getDateSortKey(b.date);
@@ -361,9 +367,6 @@ TransactionQueryResult queryTransactionsForUser(
         res.items.resize(static_cast<size_t>(query.limit));
     }
 
-    res.totalIncome = roundToCents(res.totalIncome);
-    res.totalExpense = roundToCents(res.totalExpense);
-    double net = res.totalIncome - res.totalExpense;
-    res.net = (net > -TOLERANCE && net < TOLERANCE) ? 0.0 : roundToCents(net);
+    res.net = res.totalIncome - res.totalExpense;
     return res;
 }

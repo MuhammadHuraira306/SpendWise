@@ -1,4 +1,5 @@
 #include "helpers.h"
+#include "monocypher.h"
 
 #include <cctype>
 #include <cmath>
@@ -17,7 +18,6 @@
 #pragma comment(lib, "bcrypt.lib")
 #endif
 
-// Converts a string to lowercase
 std::string toLower(std::string text) {
     for (size_t i = 0; i < text.length(); i++) {
         text[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(text[i])));
@@ -25,7 +25,6 @@ std::string toLower(std::string text) {
     return text;
 }
 
-// Removes leading and trailing ASCII whitespace
 std::string trim(const std::string& text) {
     size_t start = 0;
     while (start < text.length() && std::isspace(static_cast<unsigned char>(text[start]))) {
@@ -38,24 +37,47 @@ std::string trim(const std::string& text) {
     return text.substr(start, end - start);
 }
 
-// Replaces '|' (delimiter) and strips CR/LF so text cannot corrupt line-based storage
+bool hasControlChar(const std::string& text) {
+    for (size_t i = 0; i < text.length(); i++) {
+        unsigned char c = static_cast<unsigned char>(text[i]);
+        if (c < 0x20 || c == 0x7F) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Counts UTF-8 Unicode code points rather than raw bytes
+size_t utf8Length(const std::string& text) {
+    size_t count = 0;
+    for (size_t i = 0; i < text.length(); i++) {
+        unsigned char c = static_cast<unsigned char>(text[i]);
+        if ((c & 0xC0) != 0x80) {
+            count++;
+        }
+    }
+    return count;
+}
+
+// Replaces '|' (delimiter) and strips CR/LF/control chars so text cannot corrupt line-based storage
 std::string sanitizeField(const std::string& text) {
     std::string out;
     out.reserve(text.length());
     for (size_t i = 0; i < text.length(); i++) {
-        char ch = text[i];
+        unsigned char ch = static_cast<unsigned char>(text[i]);
         if (ch == '|') {
             out.push_back('/');
-        } else if (ch == '\r' || ch == '\n') {
+        } else if (ch == '\r' || ch == '\n' || ch == '\t') {
             out.push_back(' ');
+        } else if (ch < 0x20 || ch == 0x7F) {
+            continue;
         } else {
-            out.push_back(ch);
+            out.push_back(static_cast<char>(ch));
         }
     }
     return trim(out);
 }
 
-// Splits a line into pieces wherever the separator appears (preserved from SpendWise_Final.cpp)
 std::vector<std::string> splitLine(const std::string& line, char separator) {
     std::vector<std::string> parts;
     std::string piece;
@@ -65,16 +87,26 @@ std::vector<std::string> splitLine(const std::string& line, char separator) {
         parts.push_back(piece);
     }
 
-    // Preserve empty trailing field if line ends with separator
     if (!line.empty() && line.back() == separator) {
         parts.push_back("");
     }
     return parts;
 }
 
-// Rounds an amount to 2 decimal places (preserved from SpendWise_Final.cpp)
 double roundToCents(double value) {
-    return std::floor(value * 100.0 + 0.5) / 100.0;
+    return static_cast<double>(std::llround(value * 100.0)) / 100.0;
+}
+
+long long rupeesToPaisa(double rupees) {
+    if (!std::isfinite(rupees)) return 0;
+    double scaled = rupees * 100.0;
+    if (scaled > static_cast<double>(MAX_AMOUNT_PAISA) * 10.0) return MAX_AMOUNT_PAISA + 1;
+    if (scaled < -static_cast<double>(MAX_AMOUNT_PAISA) * 10.0) return -(MAX_AMOUNT_PAISA + 1);
+    return std::llround(scaled);
+}
+
+double paisaToRupees(long long paisa) {
+    return static_cast<double>(paisa) / 100.0;
 }
 
 std::string formatAmountTwoDecimals(double value) {
@@ -83,11 +115,37 @@ std::string formatAmountTwoDecimals(double value) {
     return oss.str();
 }
 
+std::string formatPaisaTwoDecimals(long long paisa) {
+    bool negative = paisa < 0;
+    unsigned long long absPaisa = negative
+        ? static_cast<unsigned long long>(-(paisa + 1)) + 1ULL
+        : static_cast<unsigned long long>(paisa);
+    unsigned long long whole = absPaisa / 100ULL;
+    unsigned long long frac = absPaisa % 100ULL;
+    std::ostringstream oss;
+    if (negative) oss << "-";
+    oss << whole << "." << std::setw(2) << std::setfill('0') << frac;
+    return oss.str();
+}
+
 bool parseStrictInt(const std::string& text, int& outValue) {
     std::string t = trim(text);
     if (t.empty()) return false;
     std::stringstream ss(t);
     int value = 0;
+    char extra = '\0';
+    if (ss >> value && !(ss >> extra)) {
+        outValue = value;
+        return true;
+    }
+    return false;
+}
+
+bool parseStrictLongLong(const std::string& text, long long& outValue) {
+    std::string t = trim(text);
+    if (t.empty()) return false;
+    std::stringstream ss(t);
+    long long value = 0;
     char extra = '\0';
     if (ss >> value && !(ss >> extra)) {
         outValue = value;
@@ -109,12 +167,10 @@ bool parseStrictDouble(const std::string& text, double& outValue) {
     return false;
 }
 
-// Checks whether a year is a leap year (preserved from SpendWise_Final.cpp)
 bool isLeapYear(int year) {
     return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
 }
 
-// Checks that the date is in DD-MM-YYYY format and actually exists (preserved)
 bool isValidDate(const std::string& date) {
     if (date.length() != 10 || date[2] != '-' || date[5] != '-') {
         return false;
@@ -142,7 +198,23 @@ bool isValidDate(const std::string& date) {
     return day >= 1 && day <= maxDay;
 }
 
-// Checks YYYY-MM format
+// Allow up to 1 day ahead of server local date to account for timezone drift
+bool isDateWithinAllowedFuture(const std::string& date) {
+    if (!isValidDate(date)) return false;
+    std::time_t tomorrow = std::time(nullptr) + 86400;
+    std::tm tmBuf;
+#ifdef _WIN32
+    localtime_s(&tmBuf, &tomorrow);
+#else
+    localtime_r(&tomorrow, &tmBuf);
+#endif
+    std::ostringstream oss;
+    oss << std::setw(4) << std::setfill('0') << (tmBuf.tm_year + 1900) << "-"
+        << std::setw(2) << std::setfill('0') << (tmBuf.tm_mon + 1) << "-"
+        << std::setw(2) << std::setfill('0') << tmBuf.tm_mday;
+    return getDateSortKey(date) <= oss.str();
+}
+
 bool isValidMonthKey(const std::string& monthKey) {
     if (monthKey.length() != 7 || monthKey[4] != '-') return false;
     for (int i = 0; i < 7; i++) {
@@ -154,15 +226,24 @@ bool isValidMonthKey(const std::string& monthKey) {
     return year >= 1900 && year <= 2100 && month >= 1 && month <= 12;
 }
 
-// Basic practical email validation
+// Strict practical email validation (checks raw string for control chars before trimming)
 bool isValidEmail(const std::string& email) {
+    if (hasControlChar(email)) return false;
     std::string e = trim(email);
     if (e.length() < 5 || e.length() > 120) return false;
     if (e.find(' ') != std::string::npos || e.find('|') != std::string::npos) return false;
     size_t atPos = e.find('@');
     if (atPos == std::string::npos || atPos == 0 || atPos != e.rfind('@')) return false;
-    size_t dotPos = e.find('.', atPos + 2);
-    if (dotPos == std::string::npos || dotPos >= e.length() - 1) return false;
+    if (atPos >= e.length() - 1) return false;
+
+    std::string local = e.substr(0, atPos);
+    std::string domain = e.substr(atPos + 1);
+    if (local.empty() || domain.empty()) return false;
+    if (local.front() == '.' || local.back() == '.') return false;
+    if (local.find("..") != std::string::npos) return false;
+    if (domain.front() == '.' || domain.back() == '.') return false;
+    if (domain.find("..") != std::string::npos) return false;
+    if (domain.find('.') == std::string::npos) return false;
     return true;
 }
 
@@ -170,7 +251,6 @@ bool isValidDateFormat(const std::string& fmt) {
     return fmt == "MMM DD, YYYY" || fmt == "DD-MM-YYYY" || fmt == "YYYY-MM-DD";
 }
 
-// Turns DD-MM-YYYY into YYYY-MM (preserved from SpendWise_Final.cpp)
 std::string getMonthKey(const std::string& date) {
     if (date.length() < 10) return "";
     return date.substr(6, 4) + "-" + date.substr(3, 2);
@@ -191,7 +271,21 @@ std::string getNextMonthKey(const std::string& monthKey) {
     return oss.str();
 }
 
-// DD-MM-YYYY -> YYYY-MM-DD for chronological sorting
+std::string getPreviousMonthKey(const std::string& monthKey) {
+    if (!isValidMonthKey(monthKey)) return "";
+    int year = std::stoi(monthKey.substr(0, 4));
+    int month = std::stoi(monthKey.substr(5, 2));
+    if (month == 1) {
+        year--;
+        month = 12;
+    } else {
+        month--;
+    }
+    std::ostringstream oss;
+    oss << year << "-" << std::setw(2) << std::setfill('0') << month;
+    return oss.str();
+}
+
 std::string getDateSortKey(const std::string& date) {
     if (date.length() < 10) return date;
     return date.substr(6, 4) + "-" + date.substr(3, 2) + "-" + date.substr(0, 2);
@@ -211,19 +305,16 @@ std::string getCurrentMonthKey() {
     return oss.str();
 }
 
-// Returns the name of a transaction type (preserved)
 std::string getTypeName(int type) {
     if (type == INCOME) return "Income";
     return "Expense";
 }
 
-// Returns the name of a category ("N/A" for income) (preserved)
 std::string getCategoryName(int category) {
     if (category < 0 || category >= NUM_CATEGORIES) return "N/A";
     return CATEGORY_NAMES[category];
 }
 
-// Returns array index of a category name, or -1 if not found (preserved)
 int getCategoryIndex(const std::string& name) {
     for (int i = 0; i < NUM_CATEGORIES; i++) {
         if (name == CATEGORY_NAMES[i]) return i;
@@ -231,7 +322,6 @@ int getCategoryIndex(const std::string& name) {
     return -1;
 }
 
-// Accepts either index "0".."4" or case-insensitive category name
 int parseCategoryParam(const std::string& raw) {
     std::string t = trim(raw);
     if (t.empty()) return -1;
@@ -305,6 +395,20 @@ std::string generateRandomHex(size_t numBytes) {
         return "";
     }
     return bytesToHex(buf.data(), numBytes);
+}
+
+// 256-bit BLAKE2b hash using Monocypher (used to hash session tokens before storing)
+std::string blake2bHex(const std::string& input) {
+    uint8_t digest[32];
+    crypto_blake2b(
+        digest,
+        sizeof(digest),
+        reinterpret_cast<const uint8_t*>(input.data()),
+        input.size()
+    );
+    std::string hex = bytesToHex(digest, sizeof(digest));
+    crypto_wipe(digest, sizeof(digest));
+    return hex;
 }
 
 bool constantTimeEquals(const std::string& a, const std::string& b) {

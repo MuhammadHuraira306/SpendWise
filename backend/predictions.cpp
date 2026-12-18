@@ -4,8 +4,9 @@
 #include "helpers.h"
 #include "transactions.h"
 
-// Groups transactions by YYYY-MM month key (preserved from SpendWise_Final.cpp)
-// If expensesOnlyMonths is true, only months with valid expenses are included (original prediction rule)
+#include <cmath>
+#include <unordered_map>
+
 void buildMonthlyTotals(
     const std::vector<Transaction>& list,
     std::vector<MonthTotal>& months,
@@ -30,29 +31,26 @@ void buildMonthlyTotals(
         if (position == -1) {
             MonthTotal newMonth;
             newMonth.month = key;
-            newMonth.total = 0.0;
-            newMonth.totalIncome = 0.0;
+            newMonth.total = 0;
+            newMonth.totalIncome = 0;
             for (int c = 0; c < NUM_CATEGORIES; c++) {
-                newMonth.byCategory[c] = 0.0;
+                newMonth.byCategory[c] = 0;
             }
             months.push_back(newMonth);
             position = static_cast<int>(months.size()) - 1;
         }
 
         if (t.type == INCOME) {
-            months[position].totalIncome = roundToCents(months[position].totalIncome + t.amount);
+            months[position].totalIncome += t.amount;
         } else {
-            months[position].total = roundToCents(months[position].total + t.amount);
+            months[position].total += t.amount;
             if (t.category >= 0 && t.category < NUM_CATEGORIES) {
-                months[position].byCategory[t.category] = roundToCents(
-                    months[position].byCategory[t.category] + t.amount
-                );
+                months[position].byCategory[t.category] += t.amount;
             }
         }
     }
 }
 
-// Sorts the months from oldest to newest using Bubble Sort (preserved from SpendWise_Final.cpp)
 void bubbleSortMonths(std::vector<MonthTotal>& months) {
     int size = static_cast<int>(months.size());
     for (int p = 0; p < size - 1; p++) {
@@ -66,83 +64,120 @@ void bubbleSortMonths(std::vector<MonthTotal>& months) {
     }
 }
 
-// Recursively adds up months from index up to (not including) end (preserved from SpendWise_Final.cpp)
+// Iterative sum over months[start..end)
 // category = -1 adds total expenses, category = -2 adds total income, 0..4 adds one category
-double sumMonthsRecursive(const std::vector<MonthTotal>& months, int category, int index, int end) {
-    if (index >= end) return 0.0;
-
-    double value = months[index].total;
-    if (category == -2) {
-        value = months[index].totalIncome;
-    } else if (category >= 0 && category < NUM_CATEGORIES) {
-        value = months[index].byCategory[category];
+long long sumMonths(const std::vector<MonthTotal>& months, int category, int start, int end) {
+    if (start < 0) start = 0;
+    if (end > static_cast<int>(months.size())) end = static_cast<int>(months.size());
+    long long total = 0;
+    for (int i = start; i < end; i++) {
+        if (category == -2) {
+            total += months[i].totalIncome;
+        } else if (category >= 0 && category < NUM_CATEGORIES) {
+            total += months[i].byCategory[category];
+        } else {
+            total += months[i].total;
+        }
     }
-
-    return value + sumMonthsRecursive(months, category, index + 1, end);
+    return total;
 }
 
-// Exact port of SpendWise_Final.cpp showPrediction()
+static long long roundedDividePaisa(long long totalPaisa, int count) {
+    if (count <= 0) return 0;
+    return std::llround(static_cast<double>(totalPaisa) / static_cast<double>(count));
+}
+
 PredictionResult computePrediction(
     const AppState& state,
     int userId,
     const std::string& mode,
+    bool hasExplicitExclude,
     bool excludeLatestMonth
 ) {
     PredictionResult res;
     res.available = false;
-    res.predictedTotal = 0.0;
-    res.predictedIncome = 0.0;
-    res.budgetCeiling = 0.0;
-    res.currentBalance = 0.0;
+    res.predictedTotal = 0;
+    res.predictedIncome = 0;
+    res.budgetCeiling = 0;
+    res.currentBalance = 0;
     res.exceedsBalance = false;
     res.lowConfidence = false;
+    res.excludeLatestApplied = false;
     for (int c = 0; c < NUM_CATEGORIES; c++) {
-        res.predictedByCategory[c] = 0.0;
-        res.budgetLimits[c] = 0.0;
+        res.predictedByCategory[c] = 0;
+        res.budgetLimits[c] = 0;
+    }
+
+    std::string currentMonth = getCurrentMonthKey();
+    res.targetMonth = getNextMonthKey(currentMonth);
+
+    // Budget limits always come from targetMonth (falling back to DEFAULT per category)
+    getEffectiveBudgetLimits(state, userId, res.targetMonth, res.budgetLimits);
+    for (int c = 0; c < NUM_CATEGORIES; c++) {
+        res.budgetCeiling += res.budgetLimits[c];
     }
 
     std::vector<Transaction> userTxns = getUserTransactions(state, userId);
     res.currentBalance = calculateBalance(userTxns);
 
-    // Build full monthly history (including income for the same months)
-    std::vector<MonthTotal> allMonths;
-    buildMonthlyTotals(userTxns, allMonths, false);
-    bubbleSortMonths(allMonths);
+    std::vector<MonthTotal> rawMonths;
+    buildMonthlyTotals(userTxns, rawMonths, false);
+    bubbleSortMonths(rawMonths);
 
-    // Filter to months containing expenses for the original prediction formula
-    std::vector<MonthTotal> expenseMonths;
-    for (size_t i = 0; i < allMonths.size(); i++) {
-        if (allMonths[i].total > 0.0) {
-            expenseMonths.push_back(allMonths[i]);
-        }
-    }
-
-    res.history = expenseMonths;
-
-    int monthCount = static_cast<int>(expenseMonths.size());
-    if (monthCount == 0) {
-        res.reason = "No dated expenses found. Add some expenses first.";
+    if (rawMonths.empty()) {
+        res.reason = "No dated transactions found. Add some income or expenses first.";
         return res;
     }
 
-    std::string latestMonth = expenseMonths[monthCount - 1].month;
-    res.targetMonth = getNextMonthKey(latestMonth);
+    res.latestDataMonth = rawMonths.back().month;
 
-    // Use the latest month's effective budget limits for comparison
-    getEffectiveBudgetLimits(state, userId, latestMonth, res.budgetLimits);
-    for (int c = 0; c < NUM_CATEGORIES; c++) {
-        res.budgetCeiling += res.budgetLimits[c];
+    // Default excludeLatest to true when the latest data month equals the current (incomplete) calendar month
+    bool shouldExclude = hasExplicitExclude
+        ? excludeLatestMonth
+        : (res.latestDataMonth == currentMonth);
+    res.excludeLatestApplied = shouldExclude;
+
+    // Build contiguous calendar month timeline from earliest data month up to max(currentMonth, latestDataMonth)
+    std::unordered_map<std::string, MonthTotal> byKey;
+    for (size_t i = 0; i < rawMonths.size(); i++) {
+        byKey[rawMonths[i].month] = rawMonths[i];
     }
-    res.budgetCeiling = roundToCents(res.budgetCeiling);
 
-    int usable = monthCount;
-    if (excludeLatestMonth) {
+    std::string endMonth = (res.latestDataMonth > currentMonth) ? res.latestDataMonth : currentMonth;
+    std::vector<MonthTotal> calendarMonths;
+    std::string cursor = rawMonths.front().month;
+    int guard = 0;
+    while (cursor <= endMonth && guard < 2400) {
+        auto it = byKey.find(cursor);
+        if (it != byKey.end()) {
+            calendarMonths.push_back(it->second);
+        } else {
+            MonthTotal emptyMonth;
+            emptyMonth.month = cursor;
+            emptyMonth.total = 0;
+            emptyMonth.totalIncome = 0;
+            for (int c = 0; c < NUM_CATEGORIES; c++) {
+                emptyMonth.byCategory[c] = 0;
+            }
+            calendarMonths.push_back(emptyMonth);
+        }
+        std::string next = getNextMonthKey(cursor);
+        if (next == cursor) break;
+        cursor = next;
+        guard++;
+    }
+
+    res.history = calendarMonths;
+
+    int usable = static_cast<int>(calendarMonths.size());
+    if (shouldExclude) {
+        // Exclude the latest (current, incomplete) calendar month
         usable--;
-        res.excludedMonth = latestMonth;
+        res.excludedMonth = endMonth;
     }
 
     if (usable <= 0) {
-        res.reason = "Not enough complete months for prediction.";
+        res.reason = "Not enough complete calendar months for prediction.";
         return res;
     }
 
@@ -155,23 +190,17 @@ PredictionResult computePrediction(
 
     int monthsUsedCount = usable - start;
     for (int i = start; i < usable; i++) {
-        res.monthsUsed.push_back(expenseMonths[i]);
+        res.monthsUsed.push_back(calendarMonths[i]);
     }
 
-    res.predictedTotal = roundToCents(
-        sumMonthsRecursive(expenseMonths, -1, start, usable) / monthsUsedCount
-    );
-    res.predictedIncome = roundToCents(
-        sumMonthsRecursive(expenseMonths, -2, start, usable) / monthsUsedCount
-    );
+    res.predictedTotal = roundedDividePaisa(sumMonths(calendarMonths, -1, start, usable), monthsUsedCount);
+    res.predictedIncome = roundedDividePaisa(sumMonths(calendarMonths, -2, start, usable), monthsUsedCount);
 
     for (int c = 0; c < NUM_CATEGORIES; c++) {
-        res.predictedByCategory[c] = roundToCents(
-            sumMonthsRecursive(expenseMonths, c, start, usable) / monthsUsedCount
-        );
+        res.predictedByCategory[c] = roundedDividePaisa(sumMonths(calendarMonths, c, start, usable), monthsUsedCount);
     }
 
-    res.exceedsBalance = (res.predictedTotal > res.currentBalance + TOLERANCE);
+    res.exceedsBalance = (res.predictedTotal > res.currentBalance);
     res.available = true;
     return res;
 }

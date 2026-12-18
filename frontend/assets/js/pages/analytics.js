@@ -18,8 +18,9 @@
 
     const main = document.querySelector('main');
     if (!main) return;
+    main.dataset.swHasData = '1';
 
-    const pTitle = summary.period === 'all' ? 'All Recorded Time' : summary.period === 'last3' ? 'Last 3 Months' : formatMonthLabel(summary.period, true);
+    const pTitle = (summary.period === 'all' ? 'All Recorded Time' : summary.period === 'last3' ? 'Last 3 Months' : formatMonthLabel(summary.period, true)) + (summary.fallbackMonth ? ' · Latest Active Month' : '');
     const pShort = summary.period === 'all' ? 'All Time' : summary.period === 'last3' ? 'Last 3M' : formatMonthLabel(summary.period);
     document.querySelectorAll('header span').forEach(function (sp) {
       if (sp.children.length === 0 && (/^[A-Z][a-z]{2}\s+\d{4}$/.test((sp.textContent || '').trim()) || sp.hasAttribute('data-sw-period-pill'))) {
@@ -41,18 +42,17 @@
 
     main.innerHTML =
       '<div class="flex flex-col gap-gutter-lg sw-animate-in">' +
-        /* Summary Hero & Extremes */
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">' +
-          '<div class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant border-t-[3px] border-t-light-primary rounded-lg p-6 flex flex-col justify-between gap-4">' +
-            '<div class="flex items-center justify-between gap-2"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">' + escapeHtml(pTitle) + '</span>' + (summary.totalIncome > 0 ? '<span class="text-label-sm bg-income-container text-on-income-container px-2.5 py-0.5 rounded tabular-nums">' + summary.savingsRate.toFixed(1) + '% Savings Rate</span>' : '') + '</div>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">' +
-              '<div><p class="text-label-md text-light-on-surface-variant">Remaining Balance</p><p class="font-display text-display-lg mt-1 tabular-nums ' + (summary.balance < 0 ? 'text-expense' : 'text-light-on-surface') + '">' + formatRs(summary.balance) + '</p></div>' +
-              '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4"><p class="text-label-md text-light-on-surface-variant">Total Income</p><p class="font-display text-headline-md text-income mt-1 tabular-nums">' + formatRs(summary.totalIncome) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.incomeCount + ' entries · avg ' + formatRs(avgInc) + '</p></div>' +
-              '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4"><p class="text-label-md text-light-on-surface-variant">Total Expenses</p><p class="font-display text-headline-md text-expense mt-1 tabular-nums">' + formatRs(summary.totalExpense) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.expenseCount + ' entries · avg ' + formatRs(avgExp) + '</p></div>' +
+          '<div class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">' + escapeHtml(pTitle) + '</span>' + (summary.totalIncome > 0 ? '<span class="text-label-sm bg-income-container text-on-income-container px-2.5 py-0.5 rounded tabular-nums">' + summary.savingsRate.toFixed(1) + '% Savings Rate</span>' : '') + '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end min-w-0">' +
+              '<div class="min-w-0"><p class="text-label-md text-light-on-surface-variant">Remaining Balance</p><p class="font-display text-display-lg mt-1 tabular-nums ' + (summary.balance < 0 ? 'text-expense' : 'text-light-on-surface') + '">' + formatRs(summary.balance) + '</p></div>' +
+              '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4 min-w-0"><p class="text-label-md text-light-on-surface-variant">Total Income</p><p class="font-display text-headline-md text-income mt-1 tabular-nums">' + formatRs(summary.totalIncome) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.incomeCount + ' entries · avg ' + formatRs(avgInc) + '</p></div>' +
+              '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4 min-w-0"><p class="text-label-md text-light-on-surface-variant">Total Expenses</p><p class="font-display text-headline-md text-expense mt-1 tabular-nums">' + formatRs(summary.totalExpense) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.expenseCount + ' entries · avg ' + formatRs(avgExp) + '</p></div>' +
             '</div>' +
           '</div>' +
-          '<div class="lg:col-span-5 sw-depth-card bg-light-surface-container-low border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
-            '<div class="flex items-center justify-between"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">Single-Transaction Extremes</span><span class="text-label-sm px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant">Coverage: ' + coverage + '</span></div>' +
+          '<div class="lg:col-span-5 sw-depth-card bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">Single-Transaction Extremes</span><span class="text-label-sm px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant">Coverage: ' + coverage + '</span></div>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
               '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-label-sm text-light-on-surface-variant">Highest Expense</span><span class="w-2.5 h-2.5 rounded-full bg-expense"></span></div><p class="font-display text-headline-md text-expense tabular-nums">' + (hi ? formatRs(hi.amount) : '—') + '</p><p class="text-body-sm truncate">' + (hi ? escapeHtml(hi.description + ' · ' + hi.category) : 'No expenses') + '</p>' + (hi ? '<p class="font-mono text-mono-sm text-light-on-surface-variant">#' + hi.id + '</p>' : '') + '</div>' +
               '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-label-sm text-light-on-surface-variant">Lowest Expense</span><span class="w-2.5 h-2.5 rounded-full bg-cat-food"></span></div><p class="font-display text-headline-md text-light-on-surface tabular-nums">' + (lo ? formatRs(lo.amount) : '—') + '</p><p class="text-body-sm truncate">' + (lo ? escapeHtml(lo.description + ' · ' + lo.category) : 'No expenses') + '</p>' + (lo ? '<p class="font-mono text-mono-sm text-light-on-surface-variant">#' + lo.id + '</p>' : '') + '</div>' +
@@ -60,7 +60,6 @@
           '</div>' +
         '</section>' +
 
-        /* Monthly Grouped Bar Chart + Net Savings Diverging Bar Chart */
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
           '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
             '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
@@ -73,8 +72,8 @@
             '</header>' +
             C.buildGroupedBarChart(monthly.months) +
             '<div class="flex items-center justify-center gap-6 text-label-sm text-light-on-surface-variant">' +
-              '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-income"></span>Income</span>' +
-              '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses</span>' +
+              '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-income"></span>Income (solid)</span>' +
+              '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses (striped)</span>' +
             '</div>' +
           '</article>' +
           '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
@@ -83,14 +82,13 @@
               '<p class="text-body-sm text-light-on-surface-variant">Surplus (teal) vs deficit (red) per month</p>' +
             '</header>' +
             C.buildNetSavingsBarChart(monthly.months) +
-            '<p class="text-body-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">Income coverage ratio: <strong class="text-light-on-surface">' + coverage + '</strong></p>' +
+            '<p class="text-body-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">Income coverage ratio: <strong class="text-light-on-surface tabular-nums">' + coverage + '</strong></p>' +
           '</article>' +
         '</section>' +
 
-        /* Category Pie Chart + Category Horizontal Bar Chart */
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
-          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
-            '<header class="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
+            '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
               '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Category Share</h2><p class="text-body-sm text-light-on-surface-variant">Interactive ' + (pieMode === 'pie' ? 'pie' : 'donut') + ' breakdown</p></div>' +
               '<div class="sw-seg-group">' +
                 '<button type="button" data-ana-pie="pie" class="sw-seg-btn ' + (pieMode === 'pie' ? 'is-active' : '') + '">Pie</button>' +
@@ -113,7 +111,6 @@
           '</article>' +
         '</section>' +
 
-        /* Growth & Savings Rate Visuals Row */
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
           '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
             '<header class="pb-3 border-b border-light-outline-variant">' +
@@ -131,7 +128,6 @@
           '</article>' +
         '</section>' +
 
-        /* Stacked Category History */
         '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
           '<header class="pb-3 border-b border-light-outline-variant">' +
             '<h2 class="font-headline text-headline-sm text-light-on-surface">Stacked Category History</h2>' +
@@ -145,13 +141,14 @@
       b.onclick = function () {
         activeRange = b.getAttribute('data-ana-range');
         loadAnalytics(activePeriod, activeRange).catch(function (err) {
-          window.SW_UI.showToast('error', 'Error', err.message);
+          window.SW_UI.showInlineBanner('Could not refresh analytics', err.message, function () { loadAnalytics(activePeriod, activeRange).catch(function () {}); });
         });
       };
     });
     main.querySelectorAll('[data-ana-pie]').forEach(function (b) {
       b.onclick = function () { pieMode = b.getAttribute('data-ana-pie'); render(); };
     });
+    window.SW_UI.hideInlineBanner();
     window.SW_UI.refreshIcons();
     window.SW_UI.markReady();
   }
@@ -166,9 +163,9 @@
     if (main && cachedSummary) main.classList.add('sw-is-refreshing');
     try {
       const [summary, cats, monthly] = await Promise.all([
-        window.SW_API.get('/api/analytics/summary?period=' + encodeURIComponent(reqPeriod)),
-        window.SW_API.get('/api/analytics/categories?period=' + encodeURIComponent(reqPeriod)),
-        window.SW_API.get('/api/analytics/monthly?range=' + encodeURIComponent(reqRange)),
+        window.SW_API.get('/api/analytics/summary?period=' + encodeURIComponent(reqPeriod), { suppressRedirect: true }),
+        window.SW_API.get('/api/analytics/categories?period=' + encodeURIComponent(reqPeriod), { suppressRedirect: true }),
+        window.SW_API.get('/api/analytics/monthly?range=' + encodeURIComponent(reqRange), { suppressRedirect: true }),
       ]);
       if (id !== anaReqId) return;
       cachedSummary = summary;
@@ -181,6 +178,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', async function () {
+    window.SW_UI.showSkeleton('analytics');
+    window.SW_UI.markReady();
     const user = await window.SW_AUTH.requireSession();
     if (!user) return;
     const sel = document.querySelector('header select');
@@ -188,17 +187,16 @@
       sel.innerHTML = '<option value="latest">Latest Month</option><option value="last3">Last 3 Months</option><option value="all">All Recorded Time</option>';
       sel.addEventListener('change', function () {
         loadAnalytics(sel.value, activeRange).catch(function (err) {
-          window.SW_UI.showToast('error', 'Error', err.message);
+          window.SW_UI.showInlineBanner('Could not refresh analytics', err.message, function () { loadAnalytics(sel.value, activeRange).catch(function () {}); });
         });
       });
     }
     try {
       await loadAnalytics('latest', '6m');
     } catch (err) {
-      window.SW_UI.showLoadError('Failed to load analytics', err.message);
-      window.SW_UI.showToast('error', 'Failed to load analytics', err.message);
-    } finally {
-      window.SW_UI.markReady();
+      window.SW_UI.showLoadError('Failed to load analytics', err.message, function () {
+        loadAnalytics('latest', '6m').catch(function () {});
+      });
     }
   });
 })();

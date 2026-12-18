@@ -19,4 +19,7 @@ bool saveTransactions(const AppState& state);
 void loadBudgets(AppState& state);
 bool saveBudgets(const AppState& state);
 
+void loadSessions(AppState& state);
+bool saveSessions(const AppState& state);
+
 #endif // SPENDWISE_STORAGE_H

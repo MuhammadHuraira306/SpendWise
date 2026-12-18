@@ -1,0 +1,6 @@
+build/
+spendwise
+spendwise.exe
+spendwise_san
+data/sessions.txt
+*.tmp

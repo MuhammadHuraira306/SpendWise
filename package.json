@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "description": "Launcher scripts for the SpendWise procedural C++ HTTP server and HTML/CSS/JS frontend.",
   "scripts": {
-    "dev": "sh -c 'if [ -f ./spendwise ] && [ ! -x ./spendwise ]; then chmod +x ./spendwise 2>/dev/null || true; fi; [ -x ./spendwise ] || make; exec ./spendwise'",
+    "dev": "sh -c 'make && exec ./spendwise'",
     "build": "make",
-    "start": "sh -c 'if [ -f ./spendwise ] && [ ! -x ./spendwise ]; then chmod +x ./spendwise 2>/dev/null || true; fi; [ -x ./spendwise ] || make; exec ./spendwise'",
+    "start": "sh -c 'make && exec ./spendwise'",
     "lint": "sh -c 'for f in frontend/assets/js/*.js frontend/assets/js/pages/*.js; do node --check \"$f\" || exit 1; done'"
   }
 }

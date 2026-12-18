@@ -7,38 +7,46 @@
 // Password hashing (Monocypher Argon2id, random 16-byte salt)
 std::string hashPassword(const std::string& password);
 bool verifyPassword(const std::string& password, const std::string& storedHash);
+bool verifyPasswordOrDummy(const std::string& password, const std::string& storedHash, bool userExists);
+
+// Login rate limiting (manages state.rateLimitMutex internally)
+bool checkLoginRateLimit(AppState& state, const std::string& emailLower, const std::string& clientIp, long long& outRetryAfter);
+void recordLoginFailure(AppState& state, const std::string& emailLower, const std::string& clientIp);
+void resetLoginRateLimit(AppState& state, const std::string& emailLower, const std::string& clientIp);
 
 // User lookup & ID generation (caller holds state.dataMutex)
 int generateNextUserId(const AppState& state);
 int findUserIndexById(const AppState& state, int userId);
 int findUserIndexByEmail(const AppState& state, const std::string& emailLower);
 
-// Session helpers (caller holds state.dataMutex)
+// Session helpers (caller holds state.dataMutex; stores BLAKE2b token hash in sessions.txt)
 void cleanupExpiredSessions(AppState& state);
 std::string createSession(AppState& state, int userId, bool rememberMe);
-bool destroySession(AppState& state, const std::string& token);
+bool destroySession(AppState& state, const std::string& rawToken);
 void destroyAllUserSessions(AppState& state, int userId);
-int getAuthenticatedUserId(AppState& state, const std::string& token);
+void destroyOtherUserSessions(AppState& state, int userId, const std::string& keepRawToken);
+int getAuthenticatedUserId(AppState& state, const std::string& rawToken);
 
-// Account operations (caller holds state.dataMutex)
-bool registerUser(
-    AppState& state,
+// Validation helpers (safe to call outside lock)
+bool validateRegistrationFields(
     const std::string& name,
     const std::string& email,
     const std::string& password,
-    User& outUser,
+    std::string& outCleanName,
+    std::string& outCleanEmail,
     std::string& outError,
     int& outHttpStatus
 );
 
-bool loginUser(
+// Account operations (caller holds state.dataMutex; password hashing/verifying done outside)
+bool insertUserWithHash(
     AppState& state,
-    const std::string& email,
-    const std::string& password,
-    bool rememberMe,
+    const std::string& cleanName,
+    const std::string& cleanEmail,
+    const std::string& pwHash,
     User& outUser,
-    std::string& outToken,
-    std::string& outError
+    std::string& outError,
+    int& outHttpStatus
 );
 
 bool updateUserProfile(
@@ -52,11 +60,12 @@ bool updateUserProfile(
     int& outHttpStatus
 );
 
-bool changeUserPassword(
+bool replaceUserPasswordIfUnchanged(
     AppState& state,
     int userId,
-    const std::string& currentPassword,
-    const std::string& newPassword,
+    const std::string& expectedOldHash,
+    const std::string& newHash,
+    const std::string& keepRawToken,
     std::string& outError,
     int& outHttpStatus
 );

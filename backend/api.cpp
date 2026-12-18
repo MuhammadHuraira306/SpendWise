@@ -105,35 +105,68 @@ static bool hasCookieAuthOnly(const httplib::Request& req) {
     return hasCookie && !hasBearer;
 }
 
-static std::string extractOriginHost(const std::string& origin) {
-    std::string o = toLower(trim(origin));
-    size_t schemePos = o.find("://");
+static std::string extractUrlHost(const std::string& url) {
+    std::string u = toLower(trim(url));
+    size_t schemePos = u.find("://");
     if (schemePos == std::string::npos) return "";
-    std::string rest = o.substr(schemePos + 3);
+    std::string rest = u.substr(schemePos + 3);
     size_t slashPos = rest.find('/');
     if (slashPos != std::string::npos) rest = rest.substr(0, slashPos);
+    size_t queryPos = rest.find('?');
+    if (queryPos != std::string::npos) rest = rest.substr(0, queryPos);
     return rest;
 }
 
-static bool isCrossOriginCookieMutation(const httplib::Request& req) {
-    if (req.method == "GET" || req.method == "HEAD" || req.method == "OPTIONS") return false;
-    if (!hasCookieAuthOnly(req)) return false;
-    if (!req.has_header("Origin")) return false;
-    std::string originHost = extractOriginHost(req.get_header_value("Origin"));
-    if (originHost.empty()) return true;
+static std::string getExpectedHost(const httplib::Request& req) {
     std::string expectedHost = req.has_header("X-Forwarded-Host")
                                    ? toLower(trim(req.get_header_value("X-Forwarded-Host")))
                                    : (req.has_header("Host") ? toLower(trim(req.get_header_value("Host"))) : "");
-    // Handle comma-separated X-Forwarded-Host
     size_t commaPos = expectedHost.find(',');
     if (commaPos != std::string::npos) expectedHost = trim(expectedHost.substr(0, commaPos));
-    return !expectedHost.empty() && originHost != expectedHost;
+    return expectedHost;
 }
 
-// Authenticates using validated server-side session token (cookie or Bearer header; never trusts client user_id)
+static bool passesCsrfChecks(const httplib::Request& req, httplib::Response& res) {
+    if (req.method == "GET" || req.method == "HEAD" || req.method == "OPTIONS") {
+        return true;
+    }
+
+    // Enforce X-Requested-With: SpendWise on every non-GET authenticated API request
+    if (!req.has_header("X-Requested-With") || trim(req.get_header_value("X-Requested-With")) != "SpendWise") {
+        sendError(res, 403, "Missing or invalid X-Requested-With header.");
+        return false;
+    }
+
+    // For cookie-authenticated mutations, require Origin or Referer and verify same host
+    if (hasCookieAuthOnly(req)) {
+        bool hasOrigin = req.has_header("Origin") && !trim(req.get_header_value("Origin")).empty();
+        bool hasReferer = req.has_header("Referer") && !trim(req.get_header_value("Referer")).empty();
+        if (!hasOrigin && !hasReferer) {
+            sendError(res, 403, "Cross-site request rejected: missing Origin/Referer header.");
+            return false;
+        }
+        std::string expectedHost = getExpectedHost(req);
+        if (hasOrigin) {
+            std::string originHost = extractUrlHost(req.get_header_value("Origin"));
+            if (originHost.empty() || (!expectedHost.empty() && originHost != expectedHost)) {
+                sendError(res, 403, "Cross-origin request rejected.");
+                return false;
+            }
+        } else {
+            std::string refHost = extractUrlHost(req.get_header_value("Referer"));
+            if (refHost.empty() || (!expectedHost.empty() && refHost != expectedHost)) {
+                sendError(res, 403, "Cross-origin request rejected.");
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+// Authenticates using validated server-side session token (cookie or Bearer header). Caller holds state.dataMutex.
 static int requireAuth(const httplib::Request& req, httplib::Response& res, AppState& state) {
-    if (isCrossOriginCookieMutation(req)) {
-        sendError(res, 403, "Cross-origin request rejected.");
+    if (!passesCsrfChecks(req, res)) {
         return -1;
     }
     std::string token = extractSessionToken(req);
@@ -178,7 +211,7 @@ static json transactionToJson(const Transaction& t) {
         {"id", t.id},
         {"type", t.type == INCOME ? "income" : "expense"},
         {"typeLabel", getTypeName(t.type)},
-        {"amount", t.amount},
+        {"amount", paisaToRupees(t.amount)},
         {"categoryIndex", t.category},
         {"category", getCategoryName(t.category)},
         {"date", t.date},
@@ -200,81 +233,98 @@ static json warningsToJson(const std::vector<TransactionWarning>& warnings) {
 static json monthTotalToJson(const MonthTotal& m) {
     json byCat = json::array();
     for (int c = 0; c < NUM_CATEGORIES; c++) {
-        byCat.push_back(m.byCategory[c]);
+        byCat.push_back(paisaToRupees(m.byCategory[c]));
     }
     return json{
         {"month", m.month},
-        {"totalExpenses", m.total},
-        {"totalIncome", m.totalIncome},
+        {"totalExpenses", paisaToRupees(m.total)},
+        {"totalIncome", paisaToRupees(m.totalIncome)},
         {"byCategory", byCat}
     };
 }
 
-static json buildBudgetsPayload(const AppState& state, int userId, const std::string& monthKey) {
+// Totals (totalSpent, utilizationPercent, remaining) only include budgeted categories (limit > 0).
+// Spending in unbudgeted categories is reported separately in "unbudgetedSpent".
+static json buildBudgetsPayload(const AppState& state, int userId, const std::string& monthKey, bool fallbackMonth = false) {
     std::vector<BudgetAlert> alerts = computeBudgetStatuses(state, userId, monthKey);
-    double totalLimit = 0.0;
-    double totalSpent = 0.0;
+    long long totalLimit = 0;
+    long long budgetedSpent = 0;
+    long long unbudgetedSpent = 0;
     json cats = json::array();
     int alertCount = 0;
 
     for (size_t i = 0; i < alerts.size(); i++) {
         const BudgetAlert& a = alerts[i];
-        totalLimit += a.limit;
-        totalSpent += a.spent;
+        if (a.limit > 0) {
+            totalLimit += a.limit;
+            budgetedSpent += a.spent;
+        } else {
+            unbudgetedSpent += a.spent;
+        }
         if (a.level == "warning" || a.level == "exceeded") alertCount++;
 
         cats.push_back(json{
             {"index", a.category},
             {"name", CATEGORY_NAMES[a.category]},
-            {"limit", a.limit},
-            {"spent", a.spent},
-            {"remaining", a.remaining},
+            {"limit", paisaToRupees(a.limit)},
+            {"spent", paisaToRupees(a.spent)},
+            {"remaining", paisaToRupees(a.remaining)},
             {"percentUsed", roundToCents(a.percentUsed)},
             {"status", a.level},
             {"message", a.message}
         });
     }
 
-    totalLimit = roundToCents(totalLimit);
-    totalSpent = roundToCents(totalSpent);
-    double remaining = roundToCents(totalLimit - totalSpent);
-    double pct = (totalLimit > 0.0) ? roundToCents((totalSpent / totalLimit) * 100.0) : 0.0;
+    long long remaining = totalLimit - budgetedSpent;
+    double pct = (totalLimit > 0)
+        ? roundToCents((static_cast<double>(budgetedSpent) / static_cast<double>(totalLimit)) * 100.0)
+        : 0.0;
 
     return json{
         {"month", monthKey},
-        {"totalLimit", totalLimit},
-        {"totalSpent", totalSpent},
-        {"remaining", remaining},
+        {"fallbackMonth", fallbackMonth},
+        {"totalLimit", paisaToRupees(totalLimit)},
+        {"totalSpent", paisaToRupees(budgetedSpent)},
+        {"unbudgetedSpent", paisaToRupees(unbudgetedSpent)},
+        {"remaining", paisaToRupees(remaining)},
         {"utilizationPercent", pct},
         {"alertCount", alertCount},
         {"categories", cats}
     };
 }
 
-static std::string resolveDefaultMonth(const AppState& state, int userId) {
+// Defaults to the current calendar month; if it has no data, falls back to the latest month with data.
+static std::string resolveDefaultMonth(const AppState& state, int userId, bool& outFallback) {
+    outFallback = false;
+    std::string currentMonth = getCurrentMonthKey();
     std::vector<Transaction> userTxns = getUserTransactions(state, userId);
+    if (userTxns.empty()) {
+        return currentMonth;
+    }
+
     std::vector<MonthTotal> months;
     buildMonthlyTotals(userTxns, months, false);
     bubbleSortMonths(months);
+    for (size_t i = 0; i < months.size(); i++) {
+        if (months[i].month == currentMonth) {
+            return currentMonth;
+        }
+    }
+
     if (!months.empty()) {
+        outFallback = true;
         return months.back().month;
     }
-    return getCurrentMonthKey();
+    return currentMonth;
 }
 
-static std::string getPreviousMonthKey(const std::string& monthKey) {
-    if (!isValidMonthKey(monthKey)) return "";
-    int year = std::stoi(monthKey.substr(0, 4));
-    int month = std::stoi(monthKey.substr(5, 2));
-    if (month == 1) {
-        year--;
-        month = 12;
-    } else {
-        month--;
-    }
-    std::ostringstream oss;
-    oss << year << "-" << std::setw(2) << std::setfill('0') << month;
-    return oss.str();
+// Consistent range mapping for /api/dashboard and /api/analytics/monthly (0 means "all")
+static int resolveRangeMonths(const std::string& rawRange) {
+    std::string range = toLower(trim(rawRange));
+    if (range == "3m") return 3;
+    if (range == "12m") return 12;
+    if (range == "all") return 0;
+    return 6; // default and unknown values -> 6m
 }
 
 static std::string getQueryParam(const httplib::Request& req, const std::string& key, const std::string& fallback = "") {
@@ -286,8 +336,10 @@ static std::vector<Transaction> filterByPeriod(
     const AppState& state,
     int userId,
     const std::string& period,
-    std::string& outResolvedPeriod
+    std::string& outResolvedPeriod,
+    bool& outFallback
 ) {
+    outFallback = false;
     std::vector<Transaction> all = getUserTransactions(state, userId);
     std::string p = toLower(trim(period));
 
@@ -315,9 +367,9 @@ static std::vector<Transaction> filterByPeriod(
         return getUserTransactionsForMonth(state, userId, period);
     }
 
-    std::string latest = resolveDefaultMonth(state, userId);
-    outResolvedPeriod = latest;
-    return getUserTransactionsForMonth(state, userId, latest);
+    std::string defMonth = resolveDefaultMonth(state, userId, outFallback);
+    outResolvedPeriod = defMonth;
+    return getUserTransactionsForMonth(state, userId, defMonth);
 }
 
 static bool extractJsonString(const json& body, const std::string& key, std::string& outVal, const std::string& fallback = "") {
@@ -368,13 +420,18 @@ static int extractJsonCategory(const json& body) {
     return -1;
 }
 
+static std::string getClientIp(const httplib::Request& req) {
+    if (!req.remote_addr.empty()) return req.remote_addr;
+    return "unknown";
+}
+
 void registerApiRoutes(httplib::Server& server, AppState& state) {
-    // Health check
+    // Health check (never acquires dataMutex)
     server.Get("/api/health", [](const httplib::Request&, httplib::Response& res) {
         sendJson(res, 200, json{{"status", "ok"}, {"service", "SpendWise C++ Backend"}});
     });
 
-    // POST /api/auth/register
+    // POST /api/auth/register (Argon2 hashing performed outside dataMutex)
     server.Post("/api/auth/register", [&state](const httplib::Request& req, httplib::Response& res) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
@@ -389,23 +446,45 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             return;
         }
 
-        std::lock_guard<std::mutex> lock(state.dataMutex);
-        User created;
-        std::string err;
+        std::string cleanName, cleanEmail, err;
         int status = 400;
-        if (!registerUser(state, name, email, password, created, err, status)) {
+        if (!validateRegistrationFields(name, email, password, cleanName, cleanEmail, err, status)) {
             sendError(res, status, err);
             return;
         }
 
-        std::string token = createSession(state, created.id, rememberMe);
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            if (findUserIndexByEmail(state, cleanEmail) != -1) {
+                sendError(res, 409, "An account with this email already exists.");
+                return;
+            }
+        }
+
+        std::string pwHash = hashPassword(password);
+        if (pwHash.empty()) {
+            sendError(res, 500, "Failed to secure password. Please try again.");
+            return;
+        }
+
+        User created;
+        std::string token;
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            if (!insertUserWithHash(state, cleanName, cleanEmail, pwHash, created, err, status)) {
+                sendError(res, status, err);
+                return;
+            }
+            token = createSession(state, created.id, rememberMe);
+        }
+
         if (!token.empty()) {
             setSessionCookie(req, res, token, rememberMe);
         }
-        sendJson(res, 201, json{{"user", userToJson(created)}, {"sessionToken", token}});
+        sendJson(res, 201, json{{"user", userToJson(created)}});
     });
 
-    // POST /api/auth/login
+    // POST /api/auth/login (rate limited; Argon2 verifying performed outside dataMutex)
     server.Post("/api/auth/login", [&state](const httplib::Request& req, httplib::Response& res) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
@@ -419,21 +498,69 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             return;
         }
 
-        std::lock_guard<std::mutex> lock(state.dataMutex);
-        User user;
-        std::string token;
-        std::string err;
-        if (!loginUser(state, email, password, rememberMe, user, token, err)) {
-            sendError(res, 401, err);
+        std::string cleanEmail = toLower(trim(email));
+        std::string clientIp = getClientIp(req);
+
+        long long retryAfter = 0;
+        if (checkLoginRateLimit(state, cleanEmail, clientIp, retryAfter)) {
+            res.set_header("Retry-After", std::to_string(retryAfter));
+            sendError(
+                res,
+                429,
+                "Too many failed login attempts. Please try again in " + std::to_string(retryAfter) + " seconds."
+            );
             return;
         }
 
+        int userId = -1;
+        std::string storedHash;
+        bool found = false;
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            int idx = findUserIndexByEmail(state, cleanEmail);
+            if (idx >= 0) {
+                found = true;
+                userId = state.users[idx].id;
+                storedHash = state.users[idx].passwordHash;
+            }
+        }
+
+        // Always run one Argon2id verification outside the lock to prevent timing leaks and blocking
+        bool ok = verifyPasswordOrDummy(password, storedHash, found);
+        if (!ok) {
+            recordLoginFailure(state, cleanEmail, clientIp);
+            sendError(res, 401, "Invalid email or password.");
+            return;
+        }
+
+        User user;
+        std::string token;
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            int idx = findUserIndexById(state, userId);
+            if (idx < 0 || !constantTimeEquals(state.users[idx].passwordHash, storedHash)) {
+                recordLoginFailure(state, cleanEmail, clientIp);
+                sendError(res, 401, "Invalid email or password.");
+                return;
+            }
+            token = createSession(state, userId, rememberMe);
+            if (token.empty()) {
+                sendError(res, 500, "Could not create session.");
+                return;
+            }
+            user = state.users[idx];
+        }
+
+        resetLoginRateLimit(state, cleanEmail, clientIp);
         setSessionCookie(req, res, token, rememberMe);
-        sendJson(res, 200, json{{"user", userToJson(user)}, {"sessionToken", token}});
+        sendJson(res, 200, json{{"user", userToJson(user)}});
     });
 
     // POST /api/auth/logout
     server.Post("/api/auth/logout", [&state](const httplib::Request& req, httplib::Response& res) {
+        if (hasCookieAuthOnly(req) && !passesCsrfChecks(req, res)) {
+            return;
+        }
         std::string token = extractSessionToken(req);
         {
             std::lock_guard<std::mutex> lock(state.dataMutex);
@@ -443,7 +570,7 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         sendJson(res, 200, json{{"message", "Logged out successfully."}});
     });
 
-    // POST /api/auth/forgot-password (honest notice: no SMTP server in local academic mode)
+    // POST /api/auth/forgot-password
     server.Post("/api/auth/forgot-password", [](const httplib::Request&, httplib::Response& res) {
         sendError(
             res,
@@ -481,7 +608,7 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         std::vector<Transaction> userTxns = getUserTransactions(state, userId);
         int budgetCount = 0;
         for (size_t i = 0; i < state.budgets.size(); i++) {
-            if (state.budgets[i].userId == userId && state.budgets[i].limit > 0.0) {
+            if (state.budgets[i].userId == userId && state.budgets[i].limit > 0) {
                 budgetCount++;
             }
         }
@@ -522,14 +649,10 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         sendJson(res, 200, json{{"user", userToJson(updated)}});
     });
 
-    // PUT /api/profile/password
+    // PUT /api/profile/password (Argon2 hashing/verifying outside lock; revokes other sessions)
     server.Put("/api/profile/password", [&state](const httplib::Request& req, httplib::Response& res) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
-
-        std::lock_guard<std::mutex> lock(state.dataMutex);
-        int userId = requireAuth(req, res, state);
-        if (userId < 0) return;
 
         std::string currentPw, newPw;
         if (!extractJsonString(body, "currentPassword", currentPw) ||
@@ -538,34 +661,94 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             return;
         }
 
-        std::string err;
-        int status = 400;
-        if (!changeUserPassword(state, userId, currentPw, newPw, err, status)) {
-            sendError(res, status, err);
+        std::string currentToken = extractSessionToken(req);
+        int userId = -1;
+        std::string oldHash;
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            userId = requireAuth(req, res, state);
+            if (userId < 0) return;
+            int idx = findUserIndexById(state, userId);
+            if (idx < 0) {
+                sendError(res, 404, "User not found.");
+                return;
+            }
+            oldHash = state.users[idx].passwordHash;
+        }
+
+        if (!verifyPassword(currentPw, oldHash)) {
+            sendError(res, 401, "Current password is incorrect.");
             return;
         }
-        sendJson(res, 200, json{{"message", "Password updated successfully."}});
+        if (newPw.length() < 8 || newPw.length() > 128) {
+            sendError(res, 400, "New password must be at least 8 characters long.");
+            return;
+        }
+
+        std::string newHash = hashPassword(newPw);
+        if (newHash.empty()) {
+            sendError(res, 500, "Failed to secure new password.");
+            return;
+        }
+
+        std::string err;
+        int status = 400;
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            if (!replaceUserPasswordIfUnchanged(state, userId, oldHash, newHash, currentToken, err, status)) {
+                sendError(res, status, err);
+                return;
+            }
+        }
+        sendJson(res, 200, json{{"message", "Password updated successfully. Other sessions were signed out."}});
     });
 
-    // DELETE /api/profile
+    // DELETE /api/profile (requires currentPassword + "DELETE" confirmation)
     server.Delete("/api/profile", [&state](const httplib::Request& req, httplib::Response& res) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
 
-        std::lock_guard<std::mutex> lock(state.dataMutex);
-        int userId = requireAuth(req, res, state);
-        if (userId < 0) return;
+        int userId = -1;
+        std::string oldHash;
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            userId = requireAuth(req, res, state);
+            if (userId < 0) return;
+            int idx = findUserIndexById(state, userId);
+            if (idx < 0) {
+                sendError(res, 404, "User not found.");
+                return;
+            }
+            oldHash = state.users[idx].passwordHash;
+        }
 
-        std::string confirm;
+        std::string confirm, currentPw;
         if (!extractJsonString(body, "confirmation", confirm) || confirm != "DELETE") {
             sendError(res, 400, "Type DELETE to confirm account deletion.");
             return;
         }
-
-        std::string err;
-        if (!deleteUserAccount(state, userId, err)) {
-            sendError(res, 500, err);
+        if (!extractJsonString(body, "currentPassword", currentPw) || currentPw.empty()) {
+            sendError(res, 400, "Please enter your current password to delete your account.");
             return;
+        }
+
+        if (!verifyPassword(currentPw, oldHash)) {
+            sendError(res, 401, "Current password is incorrect.");
+            return;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(state.dataMutex);
+            int idx = findUserIndexById(state, userId);
+            if (idx < 0 || !constantTimeEquals(state.users[idx].passwordHash, oldHash)) {
+                sendError(res, 409, "Account state changed concurrently. Please try again.");
+                return;
+            }
+            std::string err;
+            if (!deleteUserAccount(state, userId, err)) {
+                sendError(res, 500, err);
+                return;
+            }
         }
         clearSessionCookie(req, res);
         sendJson(res, 200, json{{"message", "Account permanently deleted."}});
@@ -596,7 +779,6 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             arr.push_back(transactionToJson(qr.items[i]));
         }
 
-        // Also return available months so the frontend filter dropdown stays accurate
         std::vector<Transaction> allUser = getUserTransactions(state, userId);
         std::vector<MonthTotal> months;
         buildMonthlyTotals(allUser, months, false);
@@ -610,9 +792,9 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             {"transactions", arr},
             {"totalCount", qr.totalUserCount},
             {"shownCount", qr.items.size()},
-            {"totalIncome", qr.totalIncome},
-            {"totalExpense", qr.totalExpense},
-            {"net", qr.net},
+            {"totalIncome", paisaToRupees(qr.totalIncome)},
+            {"totalExpense", paisaToRupees(qr.totalExpense)},
+            {"net", paisaToRupees(qr.net)},
             {"availableMonths", monthKeys}
         });
     });
@@ -683,7 +865,7 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         }
 
         const Transaction& existing = state.transactions[idx];
-        double amount = existing.amount;
+        double amount = paisaToRupees(existing.amount);
         if (body.contains("amount") && !extractJsonAmount(body, "amount", amount)) {
             sendError(res, 400, "Invalid amount.");
             return;
@@ -743,9 +925,10 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         if (userId < 0) return;
 
         std::string monthParam = trim(getQueryParam(req, "month"));
-        std::string monthKey = isValidMonthKey(monthParam) ? monthParam : resolveDefaultMonth(state, userId);
+        bool fallbackMonth = false;
+        std::string monthKey = isValidMonthKey(monthParam) ? monthParam : resolveDefaultMonth(state, userId, fallbackMonth);
 
-        sendJson(res, 200, buildBudgetsPayload(state, userId, monthKey));
+        sendJson(res, 200, buildBudgetsPayload(state, userId, monthKey, fallbackMonth));
     });
 
     // PUT /api/budgets
@@ -762,12 +945,13 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             sendError(res, 400, "Invalid month field.");
             return;
         }
+        bool fallbackMonth = false;
         std::string monthKey = trim(monthRaw);
         if (monthKey.empty()) {
-            monthKey = resolveDefaultMonth(state, userId);
+            monthKey = resolveDefaultMonth(state, userId, fallbackMonth);
         }
 
-        double limits[NUM_CATEGORIES] = {0, 0, 0, 0, 0};
+        long long limits[NUM_CATEGORIES] = {0, 0, 0, 0, 0};
         bool hasCat[NUM_CATEGORIES] = {false, false, false, false, false};
 
         if (body.contains("limits") && body["limits"].is_object()) {
@@ -776,10 +960,12 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             for (int c = 0; c < NUM_CATEGORIES; c++) {
                 std::string name = CATEGORY_NAMES[c];
                 if (mapObj.contains(name)) {
-                    if (!extractJsonAmount(mapObj, name, limits[c])) {
+                    double rawLim = 0.0;
+                    if (!extractJsonAmount(mapObj, name, rawLim)) {
                         sendError(res, 400, "Invalid budget amount for " + name + ".");
                         return;
                     }
+                    limits[c] = rupeesToPaisa(rawLim);
                     hasCat[c] = true;
                     anyMatched = true;
                 }
@@ -790,10 +976,12 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             }
         } else if (body.contains("category")) {
             int c = extractJsonCategory(body);
-            if (c < 0 || !extractJsonAmount(body, "limit", limits[c])) {
+            double rawLim = 0.0;
+            if (c < 0 || !extractJsonAmount(body, "limit", rawLim)) {
                 sendError(res, 400, "Provide a valid category and numeric limit.");
                 return;
             }
+            limits[c] = rupeesToPaisa(rawLim);
             hasCat[c] = true;
         } else {
             sendError(res, 400, "Request must contain a 'limits' object or 'category' + 'limit'.");
@@ -808,9 +996,9 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         }
 
         std::string responseMonth = (monthKey == DEFAULT_BUDGET_MONTH)
-            ? resolveDefaultMonth(state, userId)
+            ? resolveDefaultMonth(state, userId, fallbackMonth)
             : monthKey;
-        sendJson(res, 200, buildBudgetsPayload(state, userId, responseMonth));
+        sendJson(res, 200, buildBudgetsPayload(state, userId, responseMonth, fallbackMonth));
     });
 
     // GET /api/dashboard
@@ -820,26 +1008,25 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         if (userId < 0) return;
 
         std::string monthParam = trim(getQueryParam(req, "month"));
-        std::string activeMonth = isValidMonthKey(monthParam) ? monthParam : resolveDefaultMonth(state, userId);
-        std::string range = toLower(trim(getQueryParam(req, "range", "6m")));
+        bool fallbackMonth = false;
+        std::string activeMonth = isValidMonthKey(monthParam) ? monthParam : resolveDefaultMonth(state, userId, fallbackMonth);
+        int maxCount = resolveRangeMonths(getQueryParam(req, "range", "6m"));
 
         std::vector<Transaction> allUser = getUserTransactions(state, userId);
-        double totalBalance = calculateBalance(allUser);
+        long long totalBalance = calculateBalance(allUser);
 
         std::vector<Transaction> monthTxns = getUserTransactionsForMonth(state, userId, activeMonth);
         FinancialSummary monthSummary = computeSummary(monthTxns);
 
         std::string prevMonth = getPreviousMonthKey(activeMonth);
         std::vector<Transaction> prevTxns = getUserTransactionsForMonth(state, userId, prevMonth);
-        double prevIncome = roundToCents(calculateTotalRecursive(prevTxns, INCOME, 0));
-        double prevExpense = roundToCents(calculateTotalRecursive(prevTxns, EXPENSE, 0));
+        long long prevIncome = calculateTotal(prevTxns, INCOME);
+        long long prevExpense = calculateTotal(prevTxns, EXPENSE);
 
-        // Monthly series for cash-flow chart & sparkline
         std::vector<MonthTotal> months;
         buildMonthlyTotals(allUser, months, false);
         bubbleSortMonths(months);
-        int maxCount = (range == "3m") ? 3 : (range == "12m" ? 12 : 6);
-        int startIdx = (static_cast<int>(months.size()) > maxCount)
+        int startIdx = (maxCount > 0 && static_cast<int>(months.size()) > maxCount)
             ? static_cast<int>(months.size()) - maxCount
             : 0;
         json series = json::array();
@@ -847,18 +1034,16 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             series.push_back(monthTotalToJson(months[i]));
         }
 
-        // Category mix
         json mix = json::array();
         for (int c = 0; c < NUM_CATEGORIES; c++) {
             mix.push_back(json{
                 {"index", c},
                 {"name", CATEGORY_NAMES[c]},
-                {"amount", monthSummary.categoryTotals[c]},
+                {"amount", paisaToRupees(monthSummary.categoryTotals[c])},
                 {"percent", roundToCents(monthSummary.categoryPercents[c])}
             });
         }
 
-        // Recent 6 transactions
         TransactionQuery rq;
         rq.sort = "newest";
         rq.limit = 6;
@@ -870,18 +1055,19 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
 
         sendJson(res, 200, json{
             {"activeMonth", activeMonth},
+            {"fallbackMonth", fallbackMonth},
             {"totalTransactionCount", allUser.size()},
-            {"totalBalance", totalBalance},
-            {"monthIncome", monthSummary.totalIncome},
-            {"monthExpense", monthSummary.totalExpense},
-            {"monthNet", monthSummary.balance},
+            {"totalBalance", paisaToRupees(totalBalance)},
+            {"monthIncome", paisaToRupees(monthSummary.totalIncome)},
+            {"monthExpense", paisaToRupees(monthSummary.totalExpense)},
+            {"monthNet", paisaToRupees(monthSummary.balance)},
             {"savingsRate", roundToCents(monthSummary.savingsRate)},
             {"prevMonth", prevMonth},
-            {"prevIncome", prevIncome},
-            {"prevExpense", prevExpense},
+            {"prevIncome", paisaToRupees(prevIncome)},
+            {"prevExpense", paisaToRupees(prevExpense)},
             {"monthlySeries", series},
             {"categoryMix", mix},
-            {"budgetSummary", buildBudgetsPayload(state, userId, activeMonth)},
+            {"budgetSummary", buildBudgetsPayload(state, userId, activeMonth, fallbackMonth)},
             {"recentTransactions", recentArr}
         });
     });
@@ -893,7 +1079,8 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         if (userId < 0) return;
 
         std::string resolvedPeriod;
-        std::vector<Transaction> scoped = filterByPeriod(state, userId, getQueryParam(req, "period", "latest"), resolvedPeriod);
+        bool fallbackMonth = false;
+        std::vector<Transaction> scoped = filterByPeriod(state, userId, getQueryParam(req, "period", "latest"), resolvedPeriod, fallbackMonth);
         FinancialSummary s = computeSummary(scoped);
 
         json highestJson = s.hasExpense ? transactionToJson(s.highestExpense) : json(nullptr);
@@ -901,15 +1088,16 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
 
         sendJson(res, 200, json{
             {"period", resolvedPeriod},
+            {"fallbackMonth", fallbackMonth},
             {"incomeCount", s.incomeCount},
             {"expenseCount", s.expenseCount},
-            {"totalIncome", s.totalIncome},
-            {"totalExpense", s.totalExpense},
-            {"balance", s.balance},
+            {"totalIncome", paisaToRupees(s.totalIncome)},
+            {"totalExpense", paisaToRupees(s.totalExpense)},
+            {"balance", paisaToRupees(s.balance)},
             {"savingsRate", roundToCents(s.savingsRate)},
             {"highestExpense", highestJson},
             {"lowestExpense", lowestJson},
-            {"topCategory", s.totalExpense > 0.0 ? json(CATEGORY_NAMES[s.topCategoryIndex]) : json(nullptr)}
+            {"topCategory", s.totalExpense > 0 ? json(CATEGORY_NAMES[s.topCategoryIndex]) : json(nullptr)}
         });
     });
 
@@ -920,7 +1108,8 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         if (userId < 0) return;
 
         std::string resolvedPeriod;
-        std::vector<Transaction> scoped = filterByPeriod(state, userId, getQueryParam(req, "period", "latest"), resolvedPeriod);
+        bool fallbackMonth = false;
+        std::vector<Transaction> scoped = filterByPeriod(state, userId, getQueryParam(req, "period", "latest"), resolvedPeriod, fallbackMonth);
         FinancialSummary s = computeSummary(scoped);
 
         json categories = json::array();
@@ -928,20 +1117,21 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             categories.push_back(json{
                 {"index", c},
                 {"name", CATEGORY_NAMES[c]},
-                {"amount", s.categoryTotals[c]},
+                {"amount", paisaToRupees(s.categoryTotals[c])},
                 {"percent", roundToCents(s.categoryPercents[c])}
             });
         }
 
         sendJson(res, 200, json{
             {"period", resolvedPeriod},
-            {"totalExpense", s.totalExpense},
-            {"topCategory", s.totalExpense > 0.0 ? json(CATEGORY_NAMES[s.topCategoryIndex]) : json(nullptr)},
+            {"fallbackMonth", fallbackMonth},
+            {"totalExpense", paisaToRupees(s.totalExpense)},
+            {"topCategory", s.totalExpense > 0 ? json(CATEGORY_NAMES[s.topCategoryIndex]) : json(nullptr)},
             {"categories", categories}
         });
     });
 
-    // GET /api/analytics/monthly
+    // GET /api/analytics/monthly (same range handling as /api/dashboard, explicitly accepts "all")
     server.Get("/api/analytics/monthly", [&state](const httplib::Request& req, httplib::Response& res) {
         std::lock_guard<std::mutex> lock(state.dataMutex);
         int userId = requireAuth(req, res, state);
@@ -952,11 +1142,10 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         buildMonthlyTotals(allUser, months, false);
         bubbleSortMonths(months);
 
-        std::string range = toLower(trim(getQueryParam(req, "range", "6m")));
-        int start = 0;
-        if (range == "3m" && months.size() > 3) start = static_cast<int>(months.size()) - 3;
-        else if (range == "6m" && months.size() > 6) start = static_cast<int>(months.size()) - 6;
-        else if (range == "12m" && months.size() > 12) start = static_cast<int>(months.size()) - 12;
+        int maxCount = resolveRangeMonths(getQueryParam(req, "range", "6m"));
+        int start = (maxCount > 0 && static_cast<int>(months.size()) > maxCount)
+            ? static_cast<int>(months.size()) - maxCount
+            : 0;
 
         json arr = json::array();
         for (int i = start; i < static_cast<int>(months.size()); i++) {
@@ -974,10 +1163,14 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         std::string mode = toLower(trim(getQueryParam(req, "mode", "last3")));
         if (mode != "all" && mode != "last3") mode = "last3";
 
-        std::string exclStr = toLower(trim(getQueryParam(req, "excludeLatest", "false")));
-        bool excludeLatest = (exclStr == "true" || exclStr == "1" || exclStr == "yes");
+        bool hasExplicitExclude = req.has_param("excludeLatest");
+        bool excludeLatest = false;
+        if (hasExplicitExclude) {
+            std::string exclStr = toLower(trim(req.get_param_value("excludeLatest")));
+            excludeLatest = (exclStr == "true" || exclStr == "1" || exclStr == "yes");
+        }
 
-        PredictionResult pr = computePrediction(state, userId, mode, excludeLatest);
+        PredictionResult pr = computePrediction(state, userId, mode, hasExplicitExclude, excludeLatest);
 
         json histArr = json::array();
         for (size_t i = 0; i < pr.history.size(); i++) {
@@ -989,14 +1182,14 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         }
         json byCat = json::array();
         for (int c = 0; c < NUM_CATEGORIES; c++) {
-            double est = pr.predictedByCategory[c];
-            double limit = pr.budgetLimits[c];
+            long long est = pr.predictedByCategory[c];
+            long long limit = pr.budgetLimits[c];
             byCat.push_back(json{
                 {"index", c},
                 {"name", CATEGORY_NAMES[c]},
-                {"predicted", est},
-                {"limit", limit},
-                {"exceedsLimit", (limit > 0.0 && est > limit + TOLERANCE)}
+                {"predicted", paisaToRupees(est)},
+                {"limit", paisaToRupees(limit)},
+                {"exceedsLimit", (limit > 0 && est > limit)}
             });
         }
 
@@ -1004,18 +1197,19 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             {"available", pr.available},
             {"reason", pr.reason},
             {"mode", mode},
-            {"excludeLatest", excludeLatest},
+            {"excludeLatest", pr.excludeLatestApplied},
             {"targetMonth", pr.targetMonth},
+            {"latestDataMonth", pr.latestDataMonth},
             {"excludedMonth", pr.excludedMonth},
             {"totalHistoryMonths", pr.history.size()},
             {"history", histArr},
             {"monthsUsed", usedArr},
-            {"predictedTotal", pr.predictedTotal},
-            {"predictedIncome", pr.predictedIncome},
-            {"expectedRemainingBalance", roundToCents(pr.predictedIncome - pr.predictedTotal)},
+            {"predictedTotal", paisaToRupees(pr.predictedTotal)},
+            {"predictedIncome", paisaToRupees(pr.predictedIncome)},
+            {"expectedRemainingBalance", paisaToRupees(pr.predictedIncome - pr.predictedTotal)},
             {"predictedByCategory", byCat},
-            {"budgetCeiling", pr.budgetCeiling},
-            {"currentBalance", pr.currentBalance},
+            {"budgetCeiling", paisaToRupees(pr.budgetCeiling)},
+            {"currentBalance", paisaToRupees(pr.currentBalance)},
             {"exceedsBalance", pr.exceedsBalance},
             {"lowConfidence", pr.lowConfidence}
         });

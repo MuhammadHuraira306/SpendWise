@@ -5,29 +5,29 @@
 #include <string>
 #include <vector>
 
-// Resolves monthly limits for a user (checks exact YYYY-MM first, falls back to DEFAULT)
+// Resolves monthly limits in integer paisa (checks exact YYYY-MM first, falls back to DEFAULT)
 void getEffectiveBudgetLimits(
     const AppState& state,
     int userId,
     const std::string& monthKey,
-    double outLimits[NUM_CATEGORIES]
+    long long outLimits[NUM_CATEGORIES]
 );
 
-// Updates one or all category limits for a user + month ("YYYY-MM" or "DEFAULT")
+// Updates one or all category limits (paisa) for a user + month ("YYYY-MM" or "DEFAULT")
 bool setUserBudgetLimits(
     AppState& state,
     int userId,
     const std::string& monthKey,
-    const double newLimits[NUM_CATEGORIES],
+    const long long newLimits[NUM_CATEGORIES],
     const bool hasCategory[NUM_CATEGORIES],
     std::string& outError,
     int& outHttpStatus
 );
 
-// Evaluates 80% warning & >limit+TOLERANCE alert rules (preserved from checkBudgetWarning)
+// Evaluates 80% warning & >limit alert rules
 BudgetAlert evaluateBudgetAlert(
     const std::vector<Transaction>& monthTransactions,
-    const double limits[NUM_CATEGORIES],
+    const long long limits[NUM_CATEGORIES],
     int category
 );
 

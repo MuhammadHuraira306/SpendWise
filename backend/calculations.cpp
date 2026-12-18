@@ -1,40 +1,29 @@
 #include "calculations.h"
-#include "helpers.h"
 
-// Recursively adds up the amounts of all transactions of one type (preserved from SpendWise_Final.cpp)
-double calculateTotalRecursive(const std::vector<Transaction>& list, int type, int index) {
-    if (index < 0 || static_cast<size_t>(index) >= list.size()) {
-        return 0.0;
+long long calculateTotal(const std::vector<Transaction>& list, int type) {
+    long long total = 0;
+    for (size_t i = 0; i < list.size(); i++) {
+        if (list[i].type == type) {
+            total += list[i].amount;
+        }
     }
-    if (list[index].type == type) {
-        return list[index].amount + calculateTotalRecursive(list, type, index + 1);
-    }
-    return calculateTotalRecursive(list, type, index + 1);
+    return total;
 }
 
-// Recursively adds up the expenses of one category (preserved from SpendWise_Final.cpp)
-double calculateCategoryTotalRecursive(const std::vector<Transaction>& list, int category, int index) {
-    if (index < 0 || static_cast<size_t>(index) >= list.size()) {
-        return 0.0;
+long long calculateCategoryTotal(const std::vector<Transaction>& list, int category) {
+    long long total = 0;
+    for (size_t i = 0; i < list.size(); i++) {
+        if (list[i].type == EXPENSE && list[i].category == category) {
+            total += list[i].amount;
+        }
     }
-    if (list[index].type == EXPENSE && list[index].category == category) {
-        return list[index].amount + calculateCategoryTotalRecursive(list, category, index + 1);
-    }
-    return calculateCategoryTotalRecursive(list, category, index + 1);
+    return total;
 }
 
-// Computes remaining balance with floating-point tolerance (preserved from showBalance)
-double calculateBalance(const std::vector<Transaction>& list) {
-    double income = calculateTotalRecursive(list, INCOME, 0);
-    double expense = calculateTotalRecursive(list, EXPENSE, 0);
-    double balance = income - expense;
-    if (balance > -TOLERANCE && balance < TOLERANCE) {
-        return 0.0;
-    }
-    return roundToCents(balance);
+long long calculateBalance(const std::vector<Transaction>& list) {
+    return calculateTotal(list, INCOME) - calculateTotal(list, EXPENSE);
 }
 
-// Finds highest and lowest expense (preserved from showHighestLowest)
 void computeHighestAndLowest(
     const std::vector<Transaction>& list,
     bool& hasExpense,
@@ -64,7 +53,6 @@ void computeHighestAndLowest(
     outLowest = list[lowestIdx];
 }
 
-// Computes full financial summary (preserved from showSummary)
 FinancialSummary computeSummary(const std::vector<Transaction>& list) {
     FinancialSummary s;
     s.incomeCount = 0;
@@ -73,7 +61,7 @@ FinancialSummary computeSummary(const std::vector<Transaction>& list) {
     s.hasExpense = false;
 
     for (int i = 0; i < NUM_CATEGORIES; i++) {
-        s.categoryTotals[i] = 0.0;
+        s.categoryTotals[i] = 0;
         s.categoryPercents[i] = 0.0;
     }
 
@@ -88,15 +76,17 @@ FinancialSummary computeSummary(const std::vector<Transaction>& list) {
         }
     }
 
-    s.totalIncome = roundToCents(calculateTotalRecursive(list, INCOME, 0));
-    s.totalExpense = roundToCents(calculateTotalRecursive(list, EXPENSE, 0));
-    s.balance = calculateBalance(list);
-    s.savingsRate = (s.totalIncome > 0.0) ? ((s.balance / s.totalIncome) * 100.0) : 0.0;
+    s.totalIncome = calculateTotal(list, INCOME);
+    s.totalExpense = calculateTotal(list, EXPENSE);
+    s.balance = s.totalIncome - s.totalExpense;
+    s.savingsRate = (s.totalIncome > 0)
+        ? ((static_cast<double>(s.balance) / static_cast<double>(s.totalIncome)) * 100.0)
+        : 0.0;
 
     for (int i = 0; i < NUM_CATEGORIES; i++) {
-        s.categoryTotals[i] = roundToCents(s.categoryTotals[i]);
-        if (s.totalExpense > 0.0) {
-            s.categoryPercents[i] = (s.categoryTotals[i] / s.totalExpense) * 100.0;
+        if (s.totalExpense > 0) {
+            s.categoryPercents[i] =
+                (static_cast<double>(s.categoryTotals[i]) / static_cast<double>(s.totalExpense)) * 100.0;
         }
         if (s.categoryTotals[i] > s.categoryTotals[s.topCategoryIndex]) {
             s.topCategoryIndex = i;

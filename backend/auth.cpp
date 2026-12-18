@@ -6,11 +6,16 @@
 #include <cstdint>
 #include <vector>
 
-static const uint32_t ARGON2_BLOCKS = 16384; // 16 MiB work area (balanced for desktop & student laptops)
+static const uint32_t ARGON2_BLOCKS = 16384; // 16 MiB work area
 static const uint32_t ARGON2_PASSES = 3;
 static const uint32_t ARGON2_LANES  = 1;
 static const size_t   SALT_BYTES    = 16;
 static const size_t   HASH_BYTES    = 32;
+
+// Fixed dummy Argon2id hash with identical parameters so unknown emails take the same time
+static const char DUMMY_ARGON2_HASH[] =
+    "argon2id$000102030405060708090a0b0c0d0e0f$"
+    "0000000000000000000000000000000000000000000000000000000000000000";
 
 static std::string computeArgon2idHex(const std::string& password, const std::vector<uint8_t>& salt) {
     uint8_t hash[HASH_BYTES];
@@ -36,7 +41,6 @@ static std::string computeArgon2idHex(const std::string& password, const std::ve
     return hex;
 }
 
-// Produces: "argon2id$<salt_hex>$<hash_hex>"
 std::string hashPassword(const std::string& password) {
     std::vector<uint8_t> salt(SALT_BYTES);
     if (!fillRandomBytes(salt.data(), SALT_BYTES)) {
@@ -60,6 +64,86 @@ bool verifyPassword(const std::string& password, const std::string& storedHash) 
     return constantTimeEquals(candidateHex, parts[2]);
 }
 
+bool verifyPasswordOrDummy(const std::string& password, const std::string& storedHash, bool userExists) {
+    if (!userExists) {
+        verifyPassword(password, DUMMY_ARGON2_HASH);
+        return false;
+    }
+    return verifyPassword(password, storedHash);
+}
+
+// ============================================================
+// In-memory login rate limiter (per email & per client IP)
+// ============================================================
+static void purgeOldRateLimitEntries(std::unordered_map<std::string, RateLimitEntry>& map, long long now) {
+    for (auto it = map.begin(); it != map.end(); ) {
+        if (now - it->second.windowStart >= RATE_LIMIT_WINDOW_SECONDS) {
+            it = map.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    // Hard safety cap so the map cannot grow unbounded under distributed sprays
+    if (map.size() > RATE_LIMIT_MAX_ENTRIES) {
+        size_t toRemove = map.size() - RATE_LIMIT_MAX_ENTRIES;
+        for (auto it = map.begin(); it != map.end() && toRemove > 0; ) {
+            it = map.erase(it);
+            toRemove--;
+        }
+    }
+}
+
+static bool isKeyRateLimited(const std::unordered_map<std::string, RateLimitEntry>& map, const std::string& key, long long now, long long& outRetryAfter) {
+    auto it = map.find(key);
+    if (it == map.end()) return false;
+    long long elapsed = now - it->second.windowStart;
+    if (elapsed >= RATE_LIMIT_WINDOW_SECONDS) return false;
+    if (it->second.failures >= RATE_LIMIT_MAX_ATTEMPTS) {
+        long long remaining = RATE_LIMIT_WINDOW_SECONDS - elapsed;
+        if (remaining < 1) remaining = 1;
+        if (remaining > outRetryAfter) outRetryAfter = remaining;
+        return true;
+    }
+    return false;
+}
+
+static void bumpKeyFailure(std::unordered_map<std::string, RateLimitEntry>& map, const std::string& key, long long now) {
+    auto it = map.find(key);
+    if (it == map.end() || now - it->second.windowStart >= RATE_LIMIT_WINDOW_SECONDS) {
+        map[key] = RateLimitEntry{1, now};
+    } else {
+        it->second.failures++;
+    }
+}
+
+bool checkLoginRateLimit(AppState& state, const std::string& emailLower, const std::string& clientIp, long long& outRetryAfter) {
+    std::lock_guard<std::mutex> lock(state.rateLimitMutex);
+    long long now = getCurrentUnixTime();
+    purgeOldRateLimitEntries(state.loginAttempts, now);
+
+    outRetryAfter = 0;
+    bool emailBlocked = !emailLower.empty() && isKeyRateLimited(state.loginAttempts, "email:" + emailLower, now, outRetryAfter);
+    bool ipBlocked = !clientIp.empty() && isKeyRateLimited(state.loginAttempts, "ip:" + clientIp, now, outRetryAfter);
+    return emailBlocked || ipBlocked;
+}
+
+void recordLoginFailure(AppState& state, const std::string& emailLower, const std::string& clientIp) {
+    std::lock_guard<std::mutex> lock(state.rateLimitMutex);
+    long long now = getCurrentUnixTime();
+    purgeOldRateLimitEntries(state.loginAttempts, now);
+    if (!emailLower.empty()) bumpKeyFailure(state.loginAttempts, "email:" + emailLower, now);
+    if (!clientIp.empty()) bumpKeyFailure(state.loginAttempts, "ip:" + clientIp, now);
+}
+
+void resetLoginRateLimit(AppState& state, const std::string& emailLower, const std::string& clientIp) {
+    std::lock_guard<std::mutex> lock(state.rateLimitMutex);
+    if (!emailLower.empty()) state.loginAttempts.erase("email:" + emailLower);
+    if (!clientIp.empty()) state.loginAttempts.erase("ip:" + clientIp);
+}
+
+// ============================================================
+// User lookup & session helpers (caller holds state.dataMutex)
+// ============================================================
 int generateNextUserId(const AppState& state) {
     int maxId = 0;
     for (size_t i = 0; i < state.users.size(); i++) {
@@ -100,18 +184,21 @@ std::string createSession(AppState& state, int userId, bool rememberMe) {
     if (token.empty()) return "";
 
     Session s;
-    s.token = token;
+    s.tokenHash = blake2bHex(token);
     s.userId = userId;
     s.expiresAt = getCurrentUnixTime() + (rememberMe ? SESSION_TTL_REMEMBER : SESSION_TTL_STANDARD);
     state.sessions.push_back(s);
+    saveSessions(state);
     return token;
 }
 
-bool destroySession(AppState& state, const std::string& token) {
-    if (token.empty()) return false;
+bool destroySession(AppState& state, const std::string& rawToken) {
+    if (rawToken.empty() || rawToken.length() != 64) return false;
+    std::string targetHash = blake2bHex(rawToken);
     for (size_t i = 0; i < state.sessions.size(); i++) {
-        if (constantTimeEquals(state.sessions[i].token, token)) {
+        if (constantTimeEquals(state.sessions[i].tokenHash, targetHash)) {
             state.sessions.erase(state.sessions.begin() + static_cast<long>(i));
+            saveSessions(state);
             return true;
         }
     }
@@ -121,24 +208,50 @@ bool destroySession(AppState& state, const std::string& token) {
 void destroyAllUserSessions(AppState& state, int userId) {
     std::vector<Session> kept;
     kept.reserve(state.sessions.size());
+    bool changed = false;
     for (size_t i = 0; i < state.sessions.size(); i++) {
         if (state.sessions[i].userId != userId) {
             kept.push_back(state.sessions[i]);
+        } else {
+            changed = true;
         }
     }
-    state.sessions.swap(kept);
+    if (changed) {
+        state.sessions.swap(kept);
+        saveSessions(state);
+    }
 }
 
-int getAuthenticatedUserId(AppState& state, const std::string& token) {
-    if (token.empty() || token.length() != 64) return -1;
+void destroyOtherUserSessions(AppState& state, int userId, const std::string& keepRawToken) {
+    std::string keepHash = (keepRawToken.length() == 64) ? blake2bHex(keepRawToken) : "";
+    std::vector<Session> kept;
+    kept.reserve(state.sessions.size());
+    bool changed = false;
+    for (size_t i = 0; i < state.sessions.size(); i++) {
+        const Session& s = state.sessions[i];
+        if (s.userId == userId && (keepHash.empty() || !constantTimeEquals(s.tokenHash, keepHash))) {
+            changed = true;
+        } else {
+            kept.push_back(s);
+        }
+    }
+    if (changed) {
+        state.sessions.swap(kept);
+        saveSessions(state);
+    }
+}
+
+int getAuthenticatedUserId(AppState& state, const std::string& rawToken) {
+    if (rawToken.empty() || rawToken.length() != 64) return -1;
+    std::string targetHash = blake2bHex(rawToken);
     long long now = getCurrentUnixTime();
     for (size_t i = 0; i < state.sessions.size(); i++) {
-        if (constantTimeEquals(state.sessions[i].token, token)) {
+        if (constantTimeEquals(state.sessions[i].tokenHash, targetHash)) {
             if (state.sessions[i].expiresAt <= now) {
                 state.sessions.erase(state.sessions.begin() + static_cast<long>(i));
+                saveSessions(state);
                 return -1;
             }
-            // Confirm user still exists
             if (findUserIndexById(state, state.sessions[i].userId) < 0) {
                 return -1;
             }
@@ -148,43 +261,47 @@ int getAuthenticatedUserId(AppState& state, const std::string& token) {
     return -1;
 }
 
-bool registerUser(
-    AppState& state,
+bool validateRegistrationFields(
     const std::string& name,
     const std::string& email,
     const std::string& password,
-    User& outUser,
+    std::string& outCleanName,
+    std::string& outCleanEmail,
     std::string& outError,
     int& outHttpStatus
 ) {
-    std::string cleanName = sanitizeField(name);
-    std::string cleanEmail = toLower(trim(email));
-
-    if (cleanName.empty() || cleanName.length() > 80) {
+    outCleanName = sanitizeField(name);
+    if (outCleanName.empty() || utf8Length(outCleanName) > 80) {
         outError = "Please enter your full name (1–80 characters).";
         outHttpStatus = 400;
         return false;
     }
-    if (!isValidEmail(cleanEmail)) {
+    if (!isValidEmail(email)) {
         outError = "Please enter a valid email address.";
         outHttpStatus = 400;
         return false;
     }
+    outCleanEmail = toLower(trim(email));
     if (password.length() < 8 || password.length() > 128) {
         outError = "Password must be at least 8 characters long.";
         outHttpStatus = 400;
         return false;
     }
+    return true;
+}
+
+bool insertUserWithHash(
+    AppState& state,
+    const std::string& cleanName,
+    const std::string& cleanEmail,
+    const std::string& pwHash,
+    User& outUser,
+    std::string& outError,
+    int& outHttpStatus
+) {
     if (findUserIndexByEmail(state, cleanEmail) != -1) {
         outError = "An account with this email already exists.";
         outHttpStatus = 409;
-        return false;
-    }
-
-    std::string pwHash = hashPassword(password);
-    if (pwHash.empty()) {
-        outError = "Failed to secure password. Please try again.";
-        outHttpStatus = 500;
         return false;
     }
 
@@ -208,33 +325,6 @@ bool registerUser(
     return true;
 }
 
-bool loginUser(
-    AppState& state,
-    const std::string& email,
-    const std::string& password,
-    bool rememberMe,
-    User& outUser,
-    std::string& outToken,
-    std::string& outError
-) {
-    std::string cleanEmail = toLower(trim(email));
-    int idx = findUserIndexByEmail(state, cleanEmail);
-    if (idx < 0 || !verifyPassword(password, state.users[idx].passwordHash)) {
-        outError = "Invalid email or password.";
-        return false;
-    }
-
-    std::string token = createSession(state, state.users[idx].id, rememberMe);
-    if (token.empty()) {
-        outError = "Could not create session.";
-        return false;
-    }
-
-    outUser = state.users[idx];
-    outToken = token;
-    return true;
-}
-
 bool updateUserProfile(
     AppState& state,
     int userId,
@@ -253,19 +343,18 @@ bool updateUserProfile(
     }
 
     std::string cleanName = sanitizeField(name);
-    std::string cleanEmail = toLower(trim(email));
-    std::string cleanFmt = trim(dateFormat);
-
-    if (cleanName.empty() || cleanName.length() > 80) {
+    if (cleanName.empty() || utf8Length(cleanName) > 80) {
         outError = "Full name must be between 1 and 80 characters.";
         outHttpStatus = 400;
         return false;
     }
-    if (!isValidEmail(cleanEmail)) {
+    if (!isValidEmail(email)) {
         outError = "Please enter a valid email address.";
         outHttpStatus = 400;
         return false;
     }
+    std::string cleanEmail = toLower(trim(email));
+    std::string cleanFmt = trim(dateFormat);
     if (!cleanFmt.empty() && !isValidDateFormat(cleanFmt)) {
         outError = "Unsupported date format.";
         outHttpStatus = 400;
@@ -298,11 +387,12 @@ bool updateUserProfile(
     return true;
 }
 
-bool changeUserPassword(
+bool replaceUserPasswordIfUnchanged(
     AppState& state,
     int userId,
-    const std::string& currentPassword,
-    const std::string& newPassword,
+    const std::string& expectedOldHash,
+    const std::string& newHash,
+    const std::string& keepRawToken,
     std::string& outError,
     int& outHttpStatus
 ) {
@@ -312,21 +402,9 @@ bool changeUserPassword(
         outHttpStatus = 404;
         return false;
     }
-    if (!verifyPassword(currentPassword, state.users[idx].passwordHash)) {
-        outError = "Current password is incorrect.";
-        outHttpStatus = 401;
-        return false;
-    }
-    if (newPassword.length() < 8 || newPassword.length() > 128) {
-        outError = "New password must be at least 8 characters long.";
-        outHttpStatus = 400;
-        return false;
-    }
-
-    std::string newHash = hashPassword(newPassword);
-    if (newHash.empty()) {
-        outError = "Failed to secure new password.";
-        outHttpStatus = 500;
+    if (!constantTimeEquals(state.users[idx].passwordHash, expectedOldHash)) {
+        outError = "Password was changed concurrently. Please try again.";
+        outHttpStatus = 409;
         return false;
     }
 
@@ -339,6 +417,7 @@ bool changeUserPassword(
         return false;
     }
 
+    destroyOtherUserSessions(state, userId, keepRawToken);
     outHttpStatus = 200;
     return true;
 }

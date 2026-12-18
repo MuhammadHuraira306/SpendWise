@@ -1,6 +1,18 @@
 (function () {
+  const PAIRED_PAGES = [
+    ['code__dashboard_desktop.html', 'code__dashboard_mobile.html'],
+    ['code__transactions_desktop.html', 'code__transactions_mobile.html'],
+    ['code__add_income_expense_desktop.html', 'code__add_income_expense_mobile.html'],
+    ['code__budgets_desktop.html', 'code__budgets_mobile.html'],
+    ['code__analytics_desktop.html', 'code__analytics_mobile.html'],
+    ['code__spending_predictions_desktop.html', 'code__spending_predictions_mobile.html'],
+    ['code__settings_desktop.html', 'code__settings_mobile.html'],
+    ['code__login_desktop.html', 'code__login_mobile.html'],
+    ['code__create_account_desktop.html', 'code__create_account_mobile.html'],
+  ];
+
   function isMobileView() {
-    return /mobile/i.test(window.location.pathname) || window.innerWidth < 768;
+    return window.innerWidth < 768;
   }
 
   function loginUrl() {
@@ -10,6 +22,34 @@
   function dashboardUrl() {
     return isMobileView() ? 'code__dashboard_mobile.html' : 'code__dashboard_desktop.html';
   }
+
+  function getCurrentFilename() {
+    const parts = (window.location.pathname || '').split('/');
+    return (parts[parts.length - 1] || '').toLowerCase();
+  }
+
+  function redirectIfBreakpointCrossed() {
+    const file = getCurrentFilename();
+    const mobile = isMobileView();
+    for (let i = 0; i < PAIRED_PAGES.length; i++) {
+      const desktopName = PAIRED_PAGES[i][0];
+      const mobileName = PAIRED_PAGES[i][1];
+      if (file === desktopName && mobile) {
+        window.location.replace(mobileName + window.location.search + window.location.hash);
+        return;
+      }
+      if (file === mobileName && !mobile) {
+        window.location.replace(desktopName + window.location.search + window.location.hash);
+        return;
+      }
+    }
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(redirectIfBreakpointCrossed, 150);
+  });
 
   // Prevent browser back/forward cache (bfcache) from showing a previous user's screen after logout
   window.addEventListener('pageshow', function (e) {
@@ -32,18 +72,41 @@
       window.SW_UI.wireLogoutLinks();
       return res.user;
     } catch (err) {
-      if (window.SW_UI && window.SW_UI.clearAccountUi) window.SW_UI.clearAccountUi();
-      if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
-      if (err && err.status === 401) {
+      const status = err && typeof err.status === 'number' ? err.status : 0;
+      if (status === 401) {
+        if (window.SW_UI && window.SW_UI.clearAccountUi) window.SW_UI.clearAccountUi();
+        if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
         window.SW_API.clearSessionToken();
         window.location.replace(loginUrl());
         return null;
       }
-      if (err && err.status === 0) {
-        window.location.replace('code__network_connection_error.html');
+      if (status === 0) {
+        if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
+        if (window.SW_UI && window.SW_UI.showInlineBanner) {
+          window.SW_UI.showInlineBanner(
+            'Unable to reach SpendWise server',
+            'Check your connection and retry. Your page stays open so you do not lose context.',
+            function () { window.location.reload(); }
+          );
+        }
         return null;
       }
-      window.location.replace('code__500_server_error.html');
+      if (status >= 500) {
+        if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
+        if (window.SW_UI && window.SW_UI.showInlineBanner) {
+          window.SW_UI.showInlineBanner(
+            'Server error (' + status + ')',
+            (err && err.message) || 'Something went wrong on the server. Please retry.',
+            function () { window.location.reload(); }
+          );
+        }
+        return null;
+      }
+      // 403 and other 4xx errors: keep the page and show a toast
+      if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
+      if (window.SW_UI && window.SW_UI.showToast) {
+        window.SW_UI.showToast('error', 'Request error (' + status + ')', (err && err.message) || 'Could not verify your session.');
+      }
       return null;
     }
   }
@@ -61,7 +124,6 @@
     }
     form.removeAttribute('onsubmit');
 
-    // If already logged in, send straight to dashboard without keeping login in back history
     window.SW_API.get('/api/auth/me', { suppress401Redirect: true })
       .then(function () {
         revealPage();
@@ -71,20 +133,25 @@
         revealPage();
       });
 
-    // Toggle password visibility button (strip inline onclick to avoid double-toggling)
+    const emailEl = form.querySelector('input[type="email"]');
     const pwInput = form.querySelector('input[type="password"]');
-    const toggleBtn = pwInput ? pwInput.parentElement.querySelector('button[type="button"]') : null;
-    if (toggleBtn && pwInput) {
-      toggleBtn.removeAttribute('onclick');
-      if (!toggleBtn.dataset.swPwWired) {
-        toggleBtn.dataset.swPwWired = '1';
-        toggleBtn.addEventListener('click', function () {
-          pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
-        });
-      }
+    if (pwInput && window.SW_UI && window.SW_UI.enhancePasswordInput) {
+      window.SW_UI.enhancePasswordInput(pwInput, { withStrengthMeter: false });
+    }
+    if (emailEl && window.SW_UI) {
+      emailEl.addEventListener('blur', function () {
+        const v = emailEl.value.trim();
+        if (!v) window.SW_UI.setFieldError(emailEl, 'Email address is required.');
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) window.SW_UI.setFieldError(emailEl, 'Enter a valid email address.');
+        else window.SW_UI.setFieldError(emailEl, '');
+      });
+    }
+    if (pwInput && window.SW_UI) {
+      pwInput.addEventListener('blur', function () {
+        window.SW_UI.setFieldError(pwInput, pwInput.value ? '' : 'Password is required.');
+      });
     }
 
-    // Error alert banner
     let errEl = document.getElementById('sw-auth-error');
     if (!errEl) {
       errEl = document.createElement('div');
@@ -98,7 +165,6 @@
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       errEl.hidden = true;
-      const emailEl = form.querySelector('input[type="email"]');
       const rememberEl = form.querySelector('input[type="checkbox"]');
       const submitBtn = form.querySelector('button[type="submit"]');
 
@@ -106,28 +172,32 @@
       const password = pwInput ? pwInput.value : '';
       const rememberMe = rememberEl ? !!rememberEl.checked : false;
 
-      if (!email || !password) {
-        errEl.textContent = 'Please enter both your email address and password.';
-        errEl.hidden = false;
-        return;
+      let bad = false;
+      if (!email) {
+        if (window.SW_UI) window.SW_UI.setFieldError(emailEl, 'Email address is required.');
+        bad = true;
       }
+      if (!password) {
+        if (window.SW_UI) window.SW_UI.setFieldError(pwInput, 'Password is required.');
+        bad = true;
+      }
+      if (bad) return;
 
-      if (submitBtn) submitBtn.disabled = true;
+      if (window.SW_UI) window.SW_UI.setButtonLoading(submitBtn, true, 'Signing in…');
+      else if (submitBtn) submitBtn.disabled = true;
       try {
-        const res = await window.SW_API.post(
+        await window.SW_API.post(
           '/api/auth/login',
           { email, password, rememberMe },
           { suppress401Redirect: true }
         );
-        if (res && res.sessionToken) {
-          window.SW_API.setSessionToken(res.sessionToken, rememberMe);
-        }
         window.location.replace(dashboardUrl());
       } catch (err) {
         errEl.textContent = err.message || 'Invalid email or password.';
         errEl.hidden = false;
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (window.SW_UI) window.SW_UI.setButtonLoading(submitBtn, false);
+        else if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
@@ -140,6 +210,49 @@
     }
     form.removeAttribute('onsubmit');
 
+    const nameInput = form.querySelector('input[type="text"]');
+    const emailInput = form.querySelector('input[type="email"]');
+    const pwInputs = form.querySelectorAll('input[type="password"]');
+    const pwMain = pwInputs[0] || null;
+    const pwConfirm = pwInputs[1] || null;
+
+    if (pwMain && window.SW_UI && window.SW_UI.enhancePasswordInput) {
+      window.SW_UI.enhancePasswordInput(pwMain, { withStrengthMeter: true });
+    }
+    if (pwConfirm && window.SW_UI && window.SW_UI.enhancePasswordInput) {
+      window.SW_UI.enhancePasswordInput(pwConfirm, { withStrengthMeter: false });
+    }
+
+    if (window.SW_UI) {
+      if (nameInput) {
+        nameInput.addEventListener('blur', function () {
+          window.SW_UI.setFieldError(nameInput, nameInput.value.trim() ? '' : 'Full name is required.');
+        });
+      }
+      if (emailInput) {
+        emailInput.addEventListener('blur', function () {
+          const v = emailInput.value.trim();
+          if (!v) window.SW_UI.setFieldError(emailInput, 'Email address is required.');
+          else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) window.SW_UI.setFieldError(emailInput, 'Enter a valid email address.');
+          else window.SW_UI.setFieldError(emailInput, '');
+        });
+      }
+      if (pwMain) {
+        pwMain.addEventListener('blur', function () {
+          if (!pwMain.value) window.SW_UI.setFieldError(pwMain, 'Password is required.');
+          else if (pwMain.value.length < 8) window.SW_UI.setFieldError(pwMain, 'Password must be at least 8 characters.');
+          else window.SW_UI.setFieldError(pwMain, '');
+        });
+      }
+      if (pwConfirm) {
+        pwConfirm.addEventListener('blur', function () {
+          if (!pwConfirm.value) window.SW_UI.setFieldError(pwConfirm, 'Please confirm your password.');
+          else if (pwMain && pwConfirm.value !== pwMain.value) window.SW_UI.setFieldError(pwConfirm, 'Passwords do not match.');
+          else window.SW_UI.setFieldError(pwConfirm, '');
+        });
+      }
+    }
+
     let errEl = document.getElementById('sw-auth-error');
     if (!errEl) {
       errEl = document.createElement('div');
@@ -154,57 +267,53 @@
       e.preventDefault();
       errEl.hidden = true;
 
-      const pwInputs = form.querySelectorAll('input[type="password"]');
       const termsEl = form.querySelector('input[type="checkbox"]');
       const submitBtn = form.querySelector('button[type="submit"]');
 
-      const name = (form.querySelector('input[type="text"]') || {}).value || '';
-      const email = (form.querySelector('input[type="email"]') || {}).value || '';
-      const password = pwInputs[0] ? pwInputs[0].value : '';
-      const confirmPw = pwInputs[1] ? pwInputs[1].value : password;
+      const name = nameInput ? nameInput.value : '';
+      const email = emailInput ? emailInput.value : '';
+      const password = pwMain ? pwMain.value : '';
+      const confirmPw = pwConfirm ? pwConfirm.value : password;
 
+      let bad = false;
       if (!name.trim()) {
-        errEl.textContent = 'Please enter your full name.';
-        errEl.hidden = false;
-        return;
+        if (window.SW_UI) window.SW_UI.setFieldError(nameInput, 'Full name is required.');
+        bad = true;
       }
-      if (!email.trim()) {
-        errEl.textContent = 'Please enter a valid email address.';
-        errEl.hidden = false;
-        return;
+      if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        if (window.SW_UI) window.SW_UI.setFieldError(emailInput, 'Enter a valid email address.');
+        bad = true;
       }
       if (password.length < 8) {
-        errEl.textContent = 'Password must be at least 8 characters long.';
-        errEl.hidden = false;
-        return;
+        if (window.SW_UI) window.SW_UI.setFieldError(pwMain, 'Password must be at least 8 characters.');
+        bad = true;
       }
-      if (pwInputs.length >= 2 && password !== confirmPw) {
-        errEl.textContent = 'Passwords do not match.';
-        errEl.hidden = false;
-        return;
+      if (pwConfirm && password !== confirmPw) {
+        if (window.SW_UI) window.SW_UI.setFieldError(pwConfirm, 'Passwords do not match.');
+        bad = true;
       }
+      if (bad) return;
       if (termsEl && !termsEl.checked) {
         errEl.textContent = 'Please accept the terms to create your account.';
         errEl.hidden = false;
         return;
       }
 
-      if (submitBtn) submitBtn.disabled = true;
+      if (window.SW_UI) window.SW_UI.setButtonLoading(submitBtn, true, 'Creating account…');
+      else if (submitBtn) submitBtn.disabled = true;
       try {
-        const res = await window.SW_API.post(
+        await window.SW_API.post(
           '/api/auth/register',
           { name: name.trim(), email: email.trim(), password },
           { suppress401Redirect: true }
         );
-        if (res && res.sessionToken) {
-          window.SW_API.setSessionToken(res.sessionToken, false);
-        }
         window.location.replace('code__registration_success.html');
       } catch (err) {
         errEl.textContent = err.message || 'Could not create account.';
         errEl.hidden = false;
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (window.SW_UI) window.SW_UI.setButtonLoading(submitBtn, false);
+        else if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -232,14 +341,16 @@
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
+      if (window.SW_UI) window.SW_UI.setButtonLoading(submitBtn, true, 'Checking…');
+      else if (submitBtn) submitBtn.disabled = true;
       try {
         await window.SW_API.post('/api/auth/forgot-password', {}, { suppress401Redirect: true });
       } catch (err) {
         infoEl.textContent = err.message;
         infoEl.hidden = false;
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (window.SW_UI) window.SW_UI.setButtonLoading(submitBtn, false);
+        else if (submitBtn) submitBtn.disabled = false;
       }
     });
 

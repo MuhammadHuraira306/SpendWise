@@ -4,17 +4,15 @@
 #include "storage.h"
 #include "transactions.h"
 
-#include <cmath>
-
 void getEffectiveBudgetLimits(
     const AppState& state,
     int userId,
     const std::string& monthKey,
-    double outLimits[NUM_CATEGORIES]
+    long long outLimits[NUM_CATEGORIES]
 ) {
     bool foundExact[NUM_CATEGORIES];
     for (int c = 0; c < NUM_CATEGORIES; c++) {
-        outLimits[c] = 0.0;
+        outLimits[c] = 0;
         foundExact[c] = false;
     }
 
@@ -43,7 +41,7 @@ bool setUserBudgetLimits(
     AppState& state,
     int userId,
     const std::string& monthKey,
-    const double newLimits[NUM_CATEGORIES],
+    const long long newLimits[NUM_CATEGORIES],
     const bool hasCategory[NUM_CATEGORIES],
     std::string& outError,
     int& outHttpStatus
@@ -56,7 +54,7 @@ bool setUserBudgetLimits(
 
     for (int c = 0; c < NUM_CATEGORIES; c++) {
         if (!hasCategory[c]) continue;
-        if (!std::isfinite(newLimits[c]) || newLimits[c] < 0.0 || newLimits[c] > MAX_AMOUNT) {
+        if (newLimits[c] < 0 || newLimits[c] > MAX_AMOUNT_PAISA) {
             outError = std::string("Invalid budget limit for ") + CATEGORY_NAMES[c] +
                        ". Enter 0 or a positive number (up to 1,000,000,000).";
             outHttpStatus = 400;
@@ -68,18 +66,14 @@ bool setUserBudgetLimits(
 
     for (int c = 0; c < NUM_CATEGORIES; c++) {
         if (!hasCategory[c]) continue;
-        double rounded = roundToCents(newLimits[c]);
+        long long limitPaisa = newLimits[c];
 
         bool found = false;
         for (size_t i = 0; i < state.budgets.size(); i++) {
             if (state.budgets[i].userId == userId &&
                 state.budgets[i].category == c &&
                 state.budgets[i].month == monthKey) {
-                if (rounded == 0.0) {
-                    state.budgets[i].limit = 0.0; // Explicit 0 overrides DEFAULT fallback for that month
-                } else {
-                    state.budgets[i].limit = rounded;
-                }
+                state.budgets[i].limit = limitPaisa;
                 found = true;
                 break;
             }
@@ -90,7 +84,7 @@ bool setUserBudgetLimits(
             rec.userId = userId;
             rec.category = c;
             rec.month = monthKey;
-            rec.limit = rounded;
+            rec.limit = limitPaisa;
             state.budgets.push_back(rec);
         }
     }
@@ -106,17 +100,16 @@ bool setUserBudgetLimits(
     return true;
 }
 
-// Preserves original 80% warning & >limit+TOLERANCE alert rule from SpendWise_Final.cpp
 BudgetAlert evaluateBudgetAlert(
     const std::vector<Transaction>& monthTransactions,
-    const double limits[NUM_CATEGORIES],
+    const long long limits[NUM_CATEGORIES],
     int category
 ) {
     BudgetAlert a;
     a.category = category;
-    a.spent = 0.0;
-    a.limit = 0.0;
-    a.remaining = 0.0;
+    a.spent = 0;
+    a.limit = 0;
+    a.remaining = 0;
     a.percentUsed = 0.0;
     a.level = "none";
     a.message = "No limit set";
@@ -125,33 +118,33 @@ BudgetAlert evaluateBudgetAlert(
         return a;
     }
 
-    a.spent = roundToCents(calculateCategoryTotalRecursive(monthTransactions, category, 0));
-    a.limit = roundToCents(limits[category]);
+    a.spent = calculateCategoryTotal(monthTransactions, category);
+    a.limit = limits[category];
 
-    if (a.limit <= 0.0) {
+    if (a.limit <= 0) {
         return a;
     }
 
-    a.percentUsed = (a.spent / a.limit) * 100.0;
-    if (a.spent > a.limit + TOLERANCE) {
-        double over = roundToCents(a.spent - a.limit);
+    a.percentUsed = (static_cast<double>(a.spent) / static_cast<double>(a.limit)) * 100.0;
+    if (a.spent > a.limit) {
+        long long over = a.spent - a.limit;
         a.remaining = -over;
         a.level = "exceeded";
         a.message = std::string("BUDGET ALERT: you have exceeded your ") +
                     CATEGORY_NAMES[category] + " budget by Rs. " +
-                    formatAmountTwoDecimals(over) + "!";
-    } else if (a.spent >= 0.8 * a.limit) {
-        double rem = a.limit - a.spent;
-        a.remaining = (rem < 0.0) ? 0.0 : roundToCents(rem);
+                    formatPaisaTwoDecimals(over) + "!";
+    } else if (a.spent * 5 >= a.limit * 4) { // exact >= 80% in integer math
+        long long rem = a.limit - a.spent;
+        a.remaining = (rem < 0) ? 0 : rem;
         a.level = "warning";
         a.message = "Heads up: you have used " +
                     formatAmountTwoDecimals(a.percentUsed) + "% of your " +
                     CATEGORY_NAMES[category] + " budget.";
     } else {
-        double rem = a.limit - a.spent;
-        a.remaining = (rem < 0.0) ? 0.0 : roundToCents(rem);
+        long long rem = a.limit - a.spent;
+        a.remaining = (rem < 0) ? 0 : rem;
         a.level = "ok";
-        a.message = "OK, Rs. " + formatAmountTwoDecimals(a.remaining) + " left";
+        a.message = "OK, Rs. " + formatPaisaTwoDecimals(a.remaining) + " left";
     }
 
     return a;
@@ -162,7 +155,7 @@ std::vector<BudgetAlert> computeBudgetStatuses(
     int userId,
     const std::string& monthKey
 ) {
-    double limits[NUM_CATEGORIES];
+    long long limits[NUM_CATEGORIES];
     getEffectiveBudgetLimits(state, userId, monthKey, limits);
     std::vector<Transaction> monthTxns = getUserTransactionsForMonth(state, userId, monthKey);
 

@@ -16,7 +16,7 @@ int generateNextId(const std::vector<Transaction>& list);
 int findIndexById(const std::vector<Transaction>& list, int id);
 int findUserTransactionIndexById(const AppState& state, int userId, int id);
 
-// User-scoped CRUD (preserves SpendWise_Final.cpp rules + returns warnings)
+// User-scoped CRUD (amounts in rupees converted to integer paisa internally)
 bool addTransactionForUser(
     AppState& state,
     int userId,

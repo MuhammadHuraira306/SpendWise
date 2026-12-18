@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <title>Spending Forecast - SpendWise</title>
+  <script src="assets/js/icons.js?v=5" defer></script>
+  <script>(function(){try{var p=localStorage.getItem("sw_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");document.documentElement.dataset.swTheme=p;document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();</script>
+  <link rel="stylesheet" href="assets/css/app.css?v=5">
+  <link rel="stylesheet" href="assets/css/enhance.css?v=5">
+  <script src="assets/js/theme.js?v=5"></script>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <a href="#main-content" class="sw-skip-link">Skip to main content</a>
+  <div class="sw-mobile-shell sw-mobile-shell--with-nav bg-light-background">
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+        <div>
+          <span class="font-headline text-headline-sm text-light-on-surface block leading-tight">Predictions</span>
+          <p class="font-body text-label-sm text-light-on-surface-variant leading-tight"></p>
+        </div>
+      </div>
+      <a href="code__settings_mobile.html" class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm inline-flex items-center justify-center" aria-label="Settings"><span data-sw-user-field="initials"></span></a>
+    </header>
+
+    <main id="pred-populated" class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"></main>
+    <main id="pred-empty" hidden class="px-gutter-md py-gutter-md"></main>
+
+    <nav aria-label="Mobile Navigation" class="sw-mobile-nav fixed bottom-0 inset-x-0 bg-light-surface-container-lowest border-t border-light-outline-variant px-1.5 pt-1.5 grid grid-cols-5 gap-0.5">
+      <a href="code__dashboard_mobile.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant font-label text-label-sm"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Home</span></a>
+      <a href="code__transactions_mobile.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant font-label text-label-sm"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Txns</span></a>
+      <a href="code__budgets_mobile.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant font-label text-label-sm"><i data-lucide="piggy-bank" class="w-4 h-4"></i><span>Budgets</span></a>
+      <a href="code__analytics_mobile.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant font-label text-label-sm"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>Analytics</span></a>
+      <a href="code__spending_predictions_mobile.html" aria-current="page" class="flex flex-col items-center gap-0.5 text-light-primary font-label text-label-sm"><i data-lucide="trending-up" class="w-4 h-4"></i><span>Forecast</span></a>
+    </nav>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
+  <script src="assets/js/api.js?v=5" defer></script>
+  <script src="assets/js/format.js?v=5" defer></script>
+  <script src="assets/js/ui.js?v=5" defer></script>
+  <script src="assets/js/auth.js?v=5" defer></script>
+    <script src="assets/js/charts.js?v=5" defer></script>
+<script src="assets/js/pages/predictions.js?v=5" defer></script>
+</body></html>

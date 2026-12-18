@@ -392,13 +392,16 @@ export function mountSignup3D(container, opts) {
   });
   ro.observe(container);
 
+  const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (prefersReducedMotion) paused = true;
+
   // Controls overlay (bottom center, compact, never occludes hero)
   if (!isCompact) {
     const ctrl = document.createElement('div');
     ctrl.className = 'sw-3d-controls';
     ctrl.innerHTML =
-      '<button type="button" class="sw-3d-btn" data-sw3d-toggle>Pause</button>' +
-      '<span style="width:1px;height:12px;background:#E4E0D6"></span>' +
+      '<button type="button" class="sw-3d-btn" data-sw3d-toggle>' + (paused ? 'Play' : 'Pause') + '</button>' +
+      '<span style="width:1px;height:12px;background:rgb(var(--sw-c-outline-variant))"></span>' +
       '<button type="button" class="sw-3d-btn" data-sw3d-reset>Reset View</button>';
     container.appendChild(ctrl);
     const tBtn = ctrl.querySelector('[data-sw3d-toggle]');
