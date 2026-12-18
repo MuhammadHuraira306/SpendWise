@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SpendWise — Personal Expense Tracker</title>
-  <script src="assets/js/api.js"></script>
+  <title>SpendWise</title>
+  <meta name="description" content="Personal expense tracker with income and expense records, category budget limits, analytics, and next-month spending predictions.">
+  <meta property="og:title" content="SpendWise">
+  <meta property="og:description" content="Personal expense tracker with income and expense records, category budget limits, analytics, and next-month spending predictions.">
+  <script src="assets/js/api.js" defer></script>
   <script>
-    (async function () {
+    document.addEventListener('DOMContentLoaded', async function () {
       const mobile = window.innerWidth < 768;
       try {
         await window.SW_API.get('/api/auth/me', { suppress401Redirect: true });
@@ -14,7 +17,7 @@
       } catch (_) {
         window.location.replace(mobile ? 'code__login_mobile.html' : 'code__login_desktop.html');
       }
-    })();
+    });
   </script>
 </head>
 <body style="background:#FAF8F5;color:#171816;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">

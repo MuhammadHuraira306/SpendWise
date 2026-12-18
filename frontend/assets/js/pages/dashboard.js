@@ -287,6 +287,8 @@
     } catch (err) {
       window.SW_UI.showLoadError('Failed to load dashboard', err.message);
       window.SW_UI.showToast('error', 'Error loading dashboard', err.message);
+    } finally {
+      window.SW_UI.markReady();
     }
   });
 })();

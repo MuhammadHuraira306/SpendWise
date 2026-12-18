@@ -42,23 +42,11 @@
   function hydrateUserChrome(user) {
     if (!user) return;
     const initials = window.SW_FMT.getInitials(user.name);
-    document.querySelectorAll('p, span, h2, a').forEach(function (el) {
-      if (el.children.length > 0) return;
+    document.querySelectorAll('[data-sw-user-field]').forEach(function (el) {
       const role = el.dataset.swUserField;
-      if (role === 'name') { el.textContent = user.name; return; }
-      if (role === 'email') { el.textContent = user.email; return; }
-      if (role === 'initials') { el.textContent = initials; return; }
-      const t = el.textContent.trim();
-      if (t === 'Hamza Tariq') {
-        el.dataset.swUserField = 'name';
-        el.textContent = user.name;
-      } else if (t === 'hamza@spendwise.pk') {
-        el.dataset.swUserField = 'email';
-        el.textContent = user.email;
-      } else if (t === 'HT') {
-        el.dataset.swUserField = 'initials';
-        el.textContent = initials;
-      }
+      if (role === 'name') el.textContent = user.name;
+      else if (role === 'email') el.textContent = user.email;
+      else if (role === 'initials') el.textContent = initials;
     });
   }
 

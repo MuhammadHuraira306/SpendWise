@@ -33,6 +33,7 @@
       return res.user;
     } catch (err) {
       if (window.SW_UI && window.SW_UI.clearAccountUi) window.SW_UI.clearAccountUi();
+      if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
       if (err && err.status === 401) {
         window.SW_API.clearSessionToken();
         window.location.replace(loginUrl());
@@ -47,17 +48,28 @@
     }
   }
 
+  function revealPage() {
+    if (window.SW_UI && window.SW_UI.markReady) window.SW_UI.markReady();
+    else document.documentElement.classList.remove('sw-booting');
+  }
+
   function initLoginPage() {
     const form = document.querySelector('form');
-    if (!form) return;
+    if (!form) {
+      revealPage();
+      return;
+    }
     form.removeAttribute('onsubmit');
 
     // If already logged in, send straight to dashboard without keeping login in back history
     window.SW_API.get('/api/auth/me', { suppress401Redirect: true })
       .then(function () {
+        revealPage();
         window.location.replace(dashboardUrl());
       })
-      .catch(function () {});
+      .catch(function () {
+        revealPage();
+      });
 
     // Toggle password visibility button (strip inline onclick to avoid double-toggling)
     const pwInput = form.querySelector('input[type="password"]');
@@ -122,7 +134,10 @@
 
   function initSignupPage() {
     const form = document.querySelector('form');
-    if (!form) return;
+    if (!form) {
+      revealPage();
+      return;
+    }
     form.removeAttribute('onsubmit');
 
     let errEl = document.getElementById('sw-auth-error');
@@ -135,22 +150,10 @@
       form.insertBefore(errEl, form.firstChild);
     }
 
-    // Hide demo "Toggle Validation Errors" helper button if present
-    document.querySelectorAll('button').forEach(function (b) {
-      if ((b.textContent || '').includes('Toggle Validation Errors')) b.hidden = true;
-    });
-
-    // Clear pre-shown static validation warnings in the Stitch template
-    form.querySelectorAll('[role="alert"], .text-expense').forEach(function (el) {
-      if (el.id !== 'sw-auth-error' && el.tagName !== 'SPAN') el.hidden = true;
-      if (el.getAttribute('role') === 'alert' && el.id !== 'sw-auth-error') el.hidden = true;
-    });
-
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       errEl.hidden = true;
 
-      const textInputs = form.querySelectorAll('input[type="text"], input[type="email"]');
       const pwInputs = form.querySelectorAll('input[type="password"]');
       const termsEl = form.querySelector('input[type="checkbox"]');
       const submitBtn = form.querySelector('button[type="submit"]');
@@ -204,11 +207,16 @@
         if (submitBtn) submitBtn.disabled = false;
       }
     });
+
+    revealPage();
   }
 
   function initForgotPasswordPage() {
     const form = document.querySelector('form');
-    if (!form) return;
+    if (!form) {
+      revealPage();
+      return;
+    }
     form.removeAttribute('onsubmit');
 
     let infoEl = document.getElementById('sw-forgot-notice');
@@ -234,6 +242,8 @@
         if (submitBtn) submitBtn.disabled = false;
       }
     });
+
+    revealPage();
   }
 
   window.SW_AUTH = {

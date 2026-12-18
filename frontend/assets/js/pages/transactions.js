@@ -349,6 +349,8 @@
     } catch (err) {
       window.SW_UI.showLoadError('Failed to load transactions', err.message);
       window.SW_UI.showToast('error', 'Failed to load transactions', err.message);
+    } finally {
+      window.SW_UI.markReady();
     }
   });
 })();

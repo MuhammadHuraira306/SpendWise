@@ -1,11 +1,12 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting{background:#FAF8F5}html.sw-booting body{visibility:hidden!important}html.sw-booting::before{content:"";position:fixed;top:50%;left:50%;width:36px;height:36px;margin:-32px 0 0 -18px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite;z-index:9999}html.sw-booting::after{content:"Loading SpendWise…";position:fixed;top:50%;left:0;right:0;margin-top:16px;text-align:center;font-family:"DM Sans",system-ui,-apple-system,sans-serif;font-size:13.5px;color:#5C605B;z-index:9999}</style>
   <title>Create Account — SpendWise</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries" defer onload="if(window.tailwind&&window.__swTwCfg)window.tailwind.config=window.__swTwCfg;"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
+globalThis.__swTwCfg = {
   darkMode: 'class',
   theme: {
     extend: {
@@ -120,15 +121,18 @@ globalThis.tailwind.config = {
     },
   },
 };
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+if (globalThis.tailwind && globalThis.tailwind.resolveConfig) globalThis.tailwind.config = globalThis.__swTwCfg;
+if (typeof module !== 'undefined') module.exports = globalThis.__swTwCfg;
 </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js" defer></script>
   <style>
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="assets/css/enhance.css">
+  <link rel="stylesheet" href="assets/css/enhance.css?v=3">
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <main class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -178,21 +182,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <p class="font-body text-body-md text-light-on-surface-variant">Set up your personal finance workspace in under a minute.</p>
         </header>
 
-        <div class="flex items-center justify-between px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant">
-          <span class="font-label text-label-sm text-light-on-surface-variant">Preview validation:</span>
-        </div>
-
-        <form class="flex flex-col gap-3.5" onsubmit="event.preventDefault();">
+        <form class="flex flex-col gap-3.5">
           <label class="flex flex-col gap-1">
             <span class="font-label text-label-md text-light-on-surface">Full name <span class="text-expense">*</span></span>
             <input type="text" placeholder="Enter your full name" autocomplete="name" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            <span class="val-err hidden font-body text-body-sm text-expense">Full name is required.</span>
           </label>
 
           <label class="flex flex-col gap-1">
             <span class="font-label text-label-md text-light-on-surface">Email address <span class="text-expense">*</span></span>
             <input id="signup-email" type="email" placeholder="name@example.com" autocomplete="email" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            <span class="val-err hidden font-body text-body-sm text-expense">Enter a valid email address (e.g. name@domain.com).</span>
           </label>
 
           <label class="flex flex-col gap-1">
@@ -201,7 +199,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <input id="su-pwd" type="password" placeholder="Minimum 8 characters" autocomplete="new-password" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-3.5 pr-10 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
               <button type="button" onclick="const i=document.getElementById(&#39;su-pwd&#39;); i.type=i.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;;" aria-label="Toggle password visibility" class="absolute right-2.5 p-1 text-light-on-surface-variant"><i data-lucide="eye" class="w-4 h-4"></i></button>
             </div>
-            <span class="val-err hidden font-body text-body-sm text-expense">Weak password: use at least 8 characters with a number and symbol.</span>
           </label>
 
           <label class="flex flex-col gap-1">
@@ -210,7 +207,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <input id="su-cpwd" type="password" placeholder="Re-enter your password" autocomplete="new-password" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-3.5 pr-10 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
               <button type="button" onclick="const i=document.getElementById(&#39;su-cpwd&#39;); i.type=i.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;;" aria-label="Toggle confirm password visibility" class="absolute right-2.5 p-1 text-light-on-surface-variant"><i data-lucide="eye" class="w-4 h-4"></i></button>
             </div>
-            <span class="val-err hidden font-body text-body-sm text-expense">Passwords do not match.</span>
           </label>
 
           <label class="inline-flex items-start gap-2 cursor-pointer font-body text-body-sm text-light-on-surface-variant mt-1">
@@ -228,15 +224,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </section>
   </main>
   <script>
-    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+    document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });
   </script>
 
 
 
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/format.js"></script>
-  <script src="assets/js/ui.js"></script>
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
+  <script src="assets/js/ui.js" defer></script>
+  <script src="assets/js/auth.js" defer></script>
   <script>document.addEventListener("DOMContentLoaded", function () { window.SW_AUTH.initSignupPage(); });</script>
   <script type="importmap">
     {

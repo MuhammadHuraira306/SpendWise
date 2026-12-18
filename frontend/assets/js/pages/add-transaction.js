@@ -143,21 +143,25 @@
   document.addEventListener('DOMContentLoaded', async function () {
     const user = await window.SW_AUTH.requireSession();
     if (!user) return;
-    const explicitIncome = document.getElementById('form-income');
-    const explicitExpense = document.getElementById('form-expense');
-    if (explicitIncome || explicitExpense) {
-      wireForm(explicitIncome, 'income');
-      wireForm(explicitExpense, 'expense');
+    try {
+      const explicitIncome = document.getElementById('form-income');
+      const explicitExpense = document.getElementById('form-expense');
+      if (explicitIncome || explicitExpense) {
+        wireForm(explicitIncome, 'income');
+        wireForm(explicitExpense, 'expense');
+      } else {
+        const forms = document.querySelectorAll('form');
+        if (forms.length >= 2) {
+          wireForm(forms[0], 'income');
+          wireForm(forms[1], 'expense');
+        } else if (forms.length === 1) {
+          wireForm(forms[0], 'expense');
+        }
+      }
+    } catch (err) {
+      window.SW_UI.showLoadError('Failed to initialize form', err.message);
+    } finally {
       window.SW_UI.markReady();
-      return;
     }
-    const forms = document.querySelectorAll('form');
-    if (forms.length >= 2) {
-      wireForm(forms[0], 'income');
-      wireForm(forms[1], 'expense');
-    } else if (forms.length === 1) {
-      wireForm(forms[0], 'expense');
-    }
-    window.SW_UI.markReady();
   });
 })();

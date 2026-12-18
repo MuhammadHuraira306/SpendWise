@@ -222,6 +222,8 @@
     } catch (err) {
       window.SW_UI.showLoadError('Failed to load predictions', err.message);
       window.SW_UI.showToast('error', 'Failed to load predictions', err.message);
+    } finally {
+      window.SW_UI.markReady();
     }
   });
 })();

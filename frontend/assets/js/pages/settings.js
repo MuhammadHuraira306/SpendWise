@@ -2,7 +2,7 @@
   document.addEventListener('DOMContentLoaded', async function () {
     const user = await window.SW_AUTH.requireSession();
     if (!user) return;
-
+    try {
     const forms = document.querySelectorAll('form');
     const profileForm = forms[0];
     const passwordForm = forms[1];
@@ -219,6 +219,10 @@
       }
     }
 
-    window.SW_UI.markReady();
+    } catch (err) {
+      window.SW_UI.showLoadError('Failed to load settings', err.message);
+    } finally {
+      window.SW_UI.markReady();
+    }
   });
 })();

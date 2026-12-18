@@ -409,41 +409,46 @@ body {
   color: #005A52;
 }
 
-/* Anti-flicker boot gate: hides hardcoded template placeholders until real API data arrives */
+/* Anti-flicker whole-page boot gate: hides entire body until auth & API data resolve */
 @keyframes swSpin {
   to { transform: rotate(360deg); }
 }
 
-html.sw-booting main > * {
-  display: none !important;
+html.sw-booting {
+  background-color: #FAF8F5;
 }
 
-html.sw-booting aside > div:last-child,
-html.sw-booting [data-sw-preload-hide],
-html.sw-booting header [data-sw-period-pill] {
+html.sw-booting body {
   visibility: hidden !important;
 }
 
-html.sw-booting main::before {
+html.sw-booting::before {
   content: "";
-  display: block;
-  width: 34px;
-  height: 34px;
-  margin: 88px auto 12px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -32px 0 0 -18px;
   border-radius: 999px;
   border: 3px solid #E4E0D6;
   border-top-color: #005A52;
   animation: swSpin 0.75s linear infinite;
+  z-index: 9999;
 }
 
-html.sw-booting main::after {
-  content: "Loading your account data…";
-  display: block;
+html.sw-booting::after {
+  content: "Loading SpendWise…";
+  position: fixed;
+  top: 50%;
+  left: 0;
+  right: 0;
+  margin-top: 16px;
   text-align: center;
-  font-family: "DM Sans", sans-serif;
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
   font-size: 13.5px;
   color: #5C605B;
-  margin-bottom: 88px;
+  z-index: 9999;
 }
 
 .sw-inline-spinner {

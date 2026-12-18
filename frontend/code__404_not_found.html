@@ -2,10 +2,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404 Not Found — SpendWise</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries" defer onload="if(window.tailwind&&window.__swTwCfg)window.tailwind.config=window.__swTwCfg;"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
+globalThis.__swTwCfg = {
   darkMode: 'class',
   theme: {
     extend: {
@@ -120,10 +119,13 @@ globalThis.tailwind.config = {
     },
   },
 };
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+if (globalThis.tailwind && globalThis.tailwind.resolveConfig) globalThis.tailwind.config = globalThis.__swTwCfg;
+if (typeof module !== 'undefined') module.exports = globalThis.__swTwCfg;
 </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js" defer></script>
   <style>
     html, body { font-variant-numeric: lining-nums tabular-nums; }
   </style>
@@ -156,7 +158,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </div>
   </main>
-  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
 
 
 </body></html>

@@ -1,11 +1,12 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting{background:#FAF8F5}html.sw-booting body{visibility:hidden!important}html.sw-booting::before{content:"";position:fixed;top:50%;left:50%;width:36px;height:36px;margin:-32px 0 0 -18px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite;z-index:9999}html.sw-booting::after{content:"Loading SpendWise…";position:fixed;top:50%;left:0;right:0;margin-top:16px;text-align:center;font-family:"DM Sans",system-ui,-apple-system,sans-serif;font-size:13.5px;color:#5C605B;z-index:9999}</style>
   <title>Record Transaction — SpendWise Mobile</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries" defer onload="if(window.tailwind&&window.__swTwCfg)window.tailwind.config=window.__swTwCfg;"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
+globalThis.__swTwCfg = {
   darkMode: 'class',
   theme: {
     extend: {
@@ -120,17 +121,18 @@ globalThis.tailwind.config = {
     },
   },
 };
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+if (globalThis.tailwind && globalThis.tailwind.resolveConfig) globalThis.tailwind.config = globalThis.__swTwCfg;
+if (typeof module !== 'undefined') module.exports = globalThis.__swTwCfg;
 </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js" defer></script>
   <style>
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
-  <script>document.documentElement.classList.add("sw-booting");</script>
-  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=3">
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-background" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -206,14 +208,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       document.getElementById('tab-exp').className = type === 'expense' ? 'py-2 rounded-sm bg-light-surface-container-lowest text-expense font-label text-label-md' : 'py-2 rounded-sm text-light-on-surface-variant font-label text-label-md';
       document.getElementById('tab-inc').className = type === 'income' ? 'py-2 rounded-sm bg-light-surface-container-lowest text-income font-label text-label-md' : 'py-2 rounded-sm text-light-on-surface-variant font-label text-label-md';
     }
-    document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+    document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });
   </script>
 
 
 
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/format.js"></script>
-  <script src="assets/js/ui.js"></script>
-  <script src="assets/js/auth.js"></script>
-  <script src="assets/js/pages/add-transaction.js"></script>
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/format.js" defer></script>
+  <script src="assets/js/ui.js" defer></script>
+  <script src="assets/js/auth.js" defer></script>
+  <script src="assets/js/pages/add-transaction.js" defer></script>
 </body></html>

@@ -197,6 +197,8 @@
     } catch (err) {
       window.SW_UI.showLoadError('Failed to load analytics', err.message);
       window.SW_UI.showToast('error', 'Failed to load analytics', err.message);
+    } finally {
+      window.SW_UI.markReady();
     }
   });
 })();
