@@ -20,17 +20,28 @@
 
       profileForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+        const btn = profileForm.querySelector('button[type="submit"]');
+        const activeUser = window.SW_USER || user;
+        const nextName = nameInput ? nameInput.value.trim() : activeUser.name;
+        const nextEmail = emailInput ? emailInput.value.trim() : activeUser.email;
+        if (!nextName || !nextEmail) {
+          window.SW_UI.showToast('error', 'Missing fields', 'Name and email cannot be empty.');
+          return;
+        }
+        if (btn) btn.disabled = true;
         try {
           const res = await window.SW_API.put('/api/profile', {
-            name: nameInput ? nameInput.value.trim() : user.name,
-            email: emailInput ? emailInput.value.trim() : user.email,
-            dateFormat: dateFmtSelect ? dateFmtSelect.value : user.dateFormat,
+            name: nextName,
+            email: nextEmail,
+            dateFormat: dateFmtSelect ? dateFmtSelect.value : activeUser.dateFormat,
           });
           window.SW_USER = res.user;
           window.SW_UI.hydrateUserChrome(res.user);
           window.SW_UI.showToast('success', 'Profile saved', 'Your account details were updated.');
         } catch (err) {
           window.SW_UI.showToast('error', 'Update failed', err.message);
+        } finally {
+          if (btn) btn.disabled = false;
         }
       });
     }
@@ -49,16 +60,21 @@
         '<option value="YYYY-MM-DD">YYYY-MM-DD (2026-12-18)</option>';
       dateFmtSelect.value = user.dateFormat || 'MMM DD, YYYY';
       dateFmtSelect.addEventListener('change', async function () {
+        const activeUser = window.SW_USER || user;
+        dateFmtSelect.disabled = true;
         try {
           const res = await window.SW_API.put('/api/profile', {
-            name: window.SW_USER.name,
-            email: window.SW_USER.email,
+            name: activeUser.name,
+            email: activeUser.email,
             dateFormat: dateFmtSelect.value,
           });
           window.SW_USER = res.user;
           window.SW_UI.showToast('success', 'Date format updated', 'Display preference saved.');
         } catch (err) {
+          dateFmtSelect.value = activeUser.dateFormat || 'MMM DD, YYYY';
           window.SW_UI.showToast('error', 'Update failed', err.message);
+        } finally {
+          dateFmtSelect.disabled = false;
         }
       });
     }
@@ -80,12 +96,16 @@
           window.SW_UI.showToast('error', 'Mismatch', 'New password and confirmation do not match.');
           return;
         }
+        const btn = passwordForm.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
         try {
           await window.SW_API.put('/api/profile/password', { currentPassword, newPassword });
           pws.forEach(function (i) { i.value = ''; });
           window.SW_UI.showToast('success', 'Password updated', 'Your password has been changed securely.');
         } catch (err) {
           window.SW_UI.showToast('error', 'Password update failed', err.message);
+        } finally {
+          if (btn) btn.disabled = false;
         }
       });
     } else {
@@ -106,12 +126,15 @@
             window.SW_UI.showToast('error', 'Weak password', 'New password must be at least 8 characters.');
             return;
           }
+          updatePwBtn.disabled = true;
           try {
             await window.SW_API.put('/api/profile/password', { currentPassword, newPassword });
             pws.forEach(function (i) { i.value = ''; });
             window.SW_UI.showToast('success', 'Password updated', 'Your password has been changed securely.');
           } catch (err) {
             window.SW_UI.showToast('error', 'Password update failed', err.message);
+          } finally {
+            updatePwBtn.disabled = false;
           }
         });
       }
@@ -132,11 +155,16 @@
             window.SW_UI.showToast('error', 'Confirmation required', 'Please type DELETE to confirm.');
             return;
           }
+          confirmBtn.disabled = true;
           try {
             await window.SW_API.del('/api/profile', { confirmation: 'DELETE' });
-            window.location.href = 'code__login_desktop.html';
+            window.SW_UI.clearAccountUi();
+            window.SW_API.clearSessionToken();
+            window.location.replace(window.SW_AUTH.loginUrl());
           } catch (err) {
             window.SW_UI.showToast('error', 'Delete failed', err.message);
+          } finally {
+            confirmBtn.disabled = false;
           }
         });
       }
@@ -169,20 +197,28 @@
         document.getElementById('sw-mobile-del-cancel').addEventListener('click', function () {
           delModal.hidden = true;
         });
-        document.getElementById('sw-mobile-del-confirm').addEventListener('click', async function () {
+        const mobConfirm = document.getElementById('sw-mobile-del-confirm');
+        mobConfirm.addEventListener('click', async function () {
           const inp = document.getElementById('sw-mobile-del-input');
           if (!inp || inp.value.trim() !== 'DELETE') {
             window.SW_UI.showToast('error', 'Confirmation required', 'Please type DELETE to confirm.');
             return;
           }
+          mobConfirm.disabled = true;
           try {
             await window.SW_API.del('/api/profile', { confirmation: 'DELETE' });
-            window.location.href = 'code__login_mobile.html';
+            window.SW_UI.clearAccountUi();
+            window.SW_API.clearSessionToken();
+            window.location.replace(window.SW_AUTH.loginUrl());
           } catch (err) {
             window.SW_UI.showToast('error', 'Delete failed', err.message);
+          } finally {
+            mobConfirm.disabled = false;
           }
         });
       }
     }
+
+    window.SW_UI.markReady();
   });
 })();

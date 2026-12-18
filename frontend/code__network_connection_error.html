@@ -139,13 +139,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
       <h1 class="font-headline text-headline-md text-light-on-surface">Unable to connect to SpendWise</h1>
       <p class="font-body text-body-md text-light-on-surface-variant max-w-md">
-        We cannot reach the server right now. Check your internet connection and retry—any unsaved entries in your current form have been preserved.
+        We cannot reach the SpendWise server right now. Check your connection or confirm the server is running, then try again.
       </p>
       <div class="w-full p-3.5 rounded bg-light-surface-container-low border border-light-outline-variant text-left font-body text-body-sm text-light-on-surface-variant flex items-center gap-2.5">
         <i data-lucide="shield-check" class="w-4 h-4 text-light-primary shrink-0"></i>
-        <span>Context preserved: Draft transaction (Rs. 4,500 · Transportation) is queued locally.</span>
+        <span>Connection unavailable: Check that the SpendWise server is running and retry.</span>
       </div>
-      <button type="button" onclick="location.reload()" class="mt-2 inline-flex items-center gap-2 px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg">
+      <button type="button" onclick="if(document.referrer && document.referrer.startsWith(location.origin) && !document.referrer.includes('network_connection_error')){location.href=document.referrer;}else{location.href=window.innerWidth<768?'code__dashboard_mobile.html':'code__dashboard_desktop.html';}" class="mt-2 inline-flex items-center gap-2 px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg">
         <i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Retry Connection</span>
       </button>
     </div>

@@ -125,6 +125,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-background pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -138,87 +141,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </a>
     </header>
 
-    <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
-      <!-- Search & Compact Filters -->
-      <div class="flex flex-col gap-2">
-        <div class="relative flex items-center">
-          <i data-lucide="search" class="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none"></i>
-          <input type="search" placeholder="Search transactions..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-9 pr-3 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <select aria-label="Filter by category" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            <option>All Categories</option>
-            <option>Food</option>
-            <option>Transportation</option>
-            <option>Education</option>
-            <option>Shopping</option>
-            <option>Entertainment</option>
-          </select>
-          <select aria-label="Filter by type" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            <option>All Types</option>
-            <option>Income</option>
-            <option>Expense</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Mobile Ledger List -->
-      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant" aria-label="Transaction list">
-        <article class="p-3.5 flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-mono-sm text-light-on-surface-variant">TXN-2048</span>
-              <span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Food</span>
-            </div>
-            <p class="font-title text-title-md text-light-on-surface truncate mt-0.5">Imtiaz Super Market</p>
-            <p class="font-body text-body-sm text-light-on-surface-variant">Dec 17, 2026</p>
-          </div>
-          <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
-            <span class="font-medium text-body-md text-expense tabular-nums">- Rs. 6,450</span>
-            <div class="flex items-center gap-2 text-light-on-surface-variant">
-              <button type="button" aria-label="Edit" class="p-1"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-              <button type="button" aria-label="Delete" class="p-1 text-expense"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-            </div>
-          </div>
-        </article>
-
-        <article class="p-3.5 flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-mono-sm text-light-on-surface-variant">TXN-2047</span>
-              <span class="px-2 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">Income</span>
-            </div>
-            <p class="font-title text-title-md text-light-on-surface truncate mt-0.5">Freelance UI Milestone</p>
-            <p class="font-body text-body-sm text-light-on-surface-variant">Dec 15, 2026</p>
-          </div>
-          <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
-            <span class="font-medium text-body-md text-income tabular-nums">+ Rs. 25,000</span>
-            <div class="flex items-center gap-2 text-light-on-surface-variant">
-              <button type="button" aria-label="Edit" class="p-1"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-              <button type="button" aria-label="Delete" class="p-1 text-expense"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-            </div>
-          </div>
-        </article>
-
-        <article class="p-3.5 flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-mono-sm text-light-on-surface-variant">TXN-2046</span>
-              <span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Education</span>
-            </div>
-            <p class="font-title text-title-md text-light-on-surface truncate mt-0.5">Semester Textbooks</p>
-            <p class="font-body text-body-sm text-light-on-surface-variant">Dec 13, 2026</p>
-          </div>
-          <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
-            <span class="font-medium text-body-md text-expense tabular-nums">- Rs. 8,200</span>
-            <div class="flex items-center gap-2 text-light-on-surface-variant">
-              <button type="button" aria-label="Edit" class="p-1"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-              <button type="button" aria-label="Delete" class="p-1 text-expense"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-            </div>
-          </div>
-        </article>
-      </section>
-    </main>
+    <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"><div class="py-24 flex flex-col items-center justify-center gap-3 text-light-on-surface-variant"><div class="sw-inline-spinner"></div><p class="font-body text-body-sm">Loading your account data…</p></div></main>
 
     <nav aria-label="Mobile Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-2 grid grid-cols-5 gap-1">
       <a href="code__dashboard_mobile.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant font-label text-label-sm"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Home</span></a>

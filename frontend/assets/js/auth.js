@@ -3,6 +3,27 @@
     return /mobile/i.test(window.location.pathname) || window.innerWidth < 768;
   }
 
+  function loginUrl() {
+    return isMobileView() ? 'code__login_mobile.html' : 'code__login_desktop.html';
+  }
+
+  function dashboardUrl() {
+    return isMobileView() ? 'code__dashboard_mobile.html' : 'code__dashboard_desktop.html';
+  }
+
+  // Prevent browser back/forward cache (bfcache) from showing a previous user's screen after logout
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) {
+      const path = window.location.pathname.toLowerCase();
+      const isAuthPage = path.includes('login') || path.includes('create_account') || path.includes('forgot_password') || path.includes('registration_success');
+      if (!isAuthPage) {
+        document.documentElement.classList.add('sw-booting');
+        if (window.SW_UI && window.SW_UI.clearAccountUi) window.SW_UI.clearAccountUi();
+        window.location.reload();
+      }
+    }
+  });
+
   async function requireSession() {
     try {
       const res = await window.SW_API.get('/api/auth/me', { suppress401Redirect: true });
@@ -11,15 +32,17 @@
       window.SW_UI.wireLogoutLinks();
       return res.user;
     } catch (err) {
+      if (window.SW_UI && window.SW_UI.clearAccountUi) window.SW_UI.clearAccountUi();
       if (err && err.status === 401) {
-        window.location.href = isMobileView() ? 'code__login_mobile.html' : 'code__login_desktop.html';
+        window.SW_API.clearSessionToken();
+        window.location.replace(loginUrl());
         return null;
       }
       if (err && err.status === 0) {
-        window.location.href = 'code__network_connection_error.html';
+        window.location.replace('code__network_connection_error.html');
         return null;
       }
-      window.location.href = 'code__500_server_error.html';
+      window.location.replace('code__500_server_error.html');
       return null;
     }
   }
@@ -29,20 +52,24 @@
     if (!form) return;
     form.removeAttribute('onsubmit');
 
-    // If already logged in, send straight to dashboard
+    // If already logged in, send straight to dashboard without keeping login in back history
     window.SW_API.get('/api/auth/me', { suppress401Redirect: true })
       .then(function () {
-        window.location.href = isMobileView() ? 'code__dashboard_mobile.html' : 'code__dashboard_desktop.html';
+        window.location.replace(dashboardUrl());
       })
       .catch(function () {});
 
-    // Toggle password visibility button if present
+    // Toggle password visibility button (strip inline onclick to avoid double-toggling)
     const pwInput = form.querySelector('input[type="password"]');
     const toggleBtn = pwInput ? pwInput.parentElement.querySelector('button[type="button"]') : null;
     if (toggleBtn && pwInput) {
-      toggleBtn.addEventListener('click', function () {
-        pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
-      });
+      toggleBtn.removeAttribute('onclick');
+      if (!toggleBtn.dataset.swPwWired) {
+        toggleBtn.dataset.swPwWired = '1';
+        toggleBtn.addEventListener('click', function () {
+          pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
+        });
+      }
     }
 
     // Error alert banner
@@ -75,12 +102,15 @@
 
       if (submitBtn) submitBtn.disabled = true;
       try {
-        await window.SW_API.post(
+        const res = await window.SW_API.post(
           '/api/auth/login',
           { email, password, rememberMe },
           { suppress401Redirect: true }
         );
-        window.location.href = isMobileView() ? 'code__dashboard_mobile.html' : 'code__dashboard_desktop.html';
+        if (res && res.sessionToken) {
+          window.SW_API.setSessionToken(res.sessionToken, rememberMe);
+        }
+        window.location.replace(dashboardUrl());
       } catch (err) {
         errEl.textContent = err.message || 'Invalid email or password.';
         errEl.hidden = false;
@@ -158,12 +188,15 @@
 
       if (submitBtn) submitBtn.disabled = true;
       try {
-        await window.SW_API.post(
+        const res = await window.SW_API.post(
           '/api/auth/register',
           { name: name.trim(), email: email.trim(), password },
           { suppress401Redirect: true }
         );
-        window.location.href = 'code__registration_success.html';
+        if (res && res.sessionToken) {
+          window.SW_API.setSessionToken(res.sessionToken, false);
+        }
+        window.location.replace('code__registration_success.html');
       } catch (err) {
         errEl.textContent = err.message || 'Could not create account.';
         errEl.hidden = false;
@@ -190,16 +223,23 @@
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         await window.SW_API.post('/api/auth/forgot-password', {}, { suppress401Redirect: true });
       } catch (err) {
         infoEl.textContent = err.message;
         infoEl.hidden = false;
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
 
   window.SW_AUTH = {
+    isMobileView,
+    loginUrl,
+    dashboardUrl,
     requireSession,
     initLoginPage,
     initSignupPage,

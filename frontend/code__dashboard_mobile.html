@@ -125,6 +125,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-background pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -138,124 +141,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <a href="code__add_income_expense_mobile.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Record</span>
         </a>
-        <a href="code__settings_mobile.html" aria-label="Account settings" class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm inline-flex items-center justify-center">HT</a>
+        <a href="code__settings_mobile.html" aria-label="Account settings" class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm inline-flex items-center justify-center" data-sw-user-field="initials"></a>
       </div>
     </header>
 
-    <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="font-headline text-headline-md text-light-on-surface">Dashboard</h1>
-          <p class="font-body text-body-sm text-light-on-surface-variant">December 2026 · PKR</p>
-        </div>
-        <span class="px-2 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm tabular-nums">+12.4%</span>
-      </div>
-
-      <!-- Primary Balance Hero -->
-      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-3">
-        <div>
-          <span class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">Total Net Balance</span>
-          <p class="font-display text-display-lg-mobile text-light-on-surface mt-1 tabular-nums">Rs. 148,250</p>
-        </div>
-        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-light-outline-variant">
-          <div>
-            <p class="font-label text-label-sm text-light-on-surface-variant">Income</p>
-            <p class="font-display text-body-md font-semibold text-income tabular-nums mt-0.5">Rs. 210,000</p>
-          </div>
-          <div class="border-l border-light-outline-variant pl-2">
-            <p class="font-label text-label-sm text-light-on-surface-variant">Expenses</p>
-            <p class="font-display text-body-md font-semibold text-expense tabular-nums mt-0.5">Rs. 114,750</p>
-          </div>
-          <div class="border-l border-light-outline-variant pl-2">
-            <p class="font-label text-label-sm text-light-on-surface-variant">Saved</p>
-            <p class="font-display text-body-md font-semibold text-light-on-surface tabular-nums mt-0.5">Rs. 95,250</p>
-          </div>
-        </div>
-      </article>
-
-      <!-- Quick Actions -->
-      <div class="grid grid-cols-2 gap-2.5">
-        <a href="code__add_income_expense_mobile.html" class="flex items-center justify-center gap-2 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-income font-label text-label-md">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Add Income</span>
-        </a>
-        <a href="code__add_income_expense_mobile.html" class="flex items-center justify-center gap-2 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md">
-          <i data-lucide="minus-circle" class="w-4 h-4"></i><span>Add Expense</span>
-        </a>
-      </div>
-
-      <!-- Compact Cash Flow Chart -->
-      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-2">
-        <header class="flex items-center justify-between">
-          <h2 class="font-headline text-headline-sm text-light-on-surface">Cash Flow (6M)</h2>
-          <span class="font-label text-label-sm text-income tabular-nums">Net +Rs. 95,250</span>
-        </header>
-        <svg viewBox="0 0 320 130" class="w-full h-auto" role="img" aria-label="6-month mobile cash flow chart">
-          <defs>
-            <linearGradient id="mobIncGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#15803D" stop-opacity="0.14"></stop>
-              <stop offset="100%" stop-color="#15803D" stop-opacity="0"></stop>
-            </linearGradient>
-          </defs>
-          <line x1="20" y1="105" x2="305" y2="105" stroke="#E4E0D6" stroke-width="1"></line>
-          <path fill="url(#mobIncGrad)" d="M30,42 C57,40 57,38 84,38 C111,38 111,34 138,34 C165,34 165,37 192,37 C219,37 219,32 246,32 C273,32 273,24 300,24 L300,105 L30,105 Z"></path>
-          <path fill="none" stroke="#15803D" stroke-width="2.25" stroke-linecap="round" d="M30,42 C57,40 57,38 84,38 C111,38 111,34 138,34 C165,34 165,37 192,37 C219,37 219,32 246,32 C273,32 273,24 300,24"></path>
-          <path fill="none" stroke="#C23B38" stroke-width="2.25" stroke-linecap="round" d="M30,72 C57,69 57,66 84,66 C111,66 111,75 138,75 C165,75 165,64 192,64 C219,64 219,61 246,61 C273,61 273,64 300,64"></path>
-          <circle cx="300" cy="24" r="3.5" fill="#15803D"></circle>
-          <circle cx="300" cy="64" r="3.5" fill="#C23B38"></circle>
-          <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="10" text-anchor="middle">
-            <text x="30" y="122">Jul</text><text x="84" y="122">Aug</text><text x="138" y="122">Sep</text><text x="192" y="122">Oct</text><text x="246" y="122">Nov</text><text x="300" y="122" fill="#171816" font-weight="600">Dec</text>
-          </g>
-        </svg>
-      </article>
-
-      <!-- Budget Alerts -->
-      <article class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-3">
-        <header class="flex items-center justify-between">
-          <h2 class="font-headline text-headline-sm text-light-on-surface">Budget Alerts</h2>
-          <a href="code__budgets_mobile.html" class="font-label text-label-sm text-light-primary">View all</a>
-        </header>
-        <div class="flex flex-col gap-2.5">
-          <div>
-            <div class="flex items-center justify-between font-body text-body-sm">
-              <span class="font-medium text-light-on-surface">Shopping</span>
-              <span class="text-expense tabular-nums">117% · Over Rs. 3,450</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest mt-1"><div class="h-full bg-expense rounded-full" style="width: 100%"></div></div>
-          </div>
-          <div>
-            <div class="flex items-center justify-between font-body text-body-sm">
-              <span class="font-medium text-light-on-surface">Food</span>
-              <span class="text-on-warning-container tabular-nums">85.5% · Rs. 5,800 left</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest mt-1"><div class="h-full bg-warning rounded-full" style="width: 85.5%"></div></div>
-          </div>
-        </div>
-      </article>
-
-      <!-- Recent Activity -->
-      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-2">
-        <header class="flex items-center justify-between">
-          <h2 class="font-headline text-headline-sm text-light-on-surface">Recent Ledger</h2>
-          <a href="code__transactions_mobile.html" class="font-label text-label-sm text-light-primary">See all</a>
-        </header>
-        <ul class="divide-y divide-light-outline-variant">
-          <li class="py-2.5 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-body text-body-md text-light-on-surface truncate">Imtiaz Groceries</p>
-              <p class="font-body text-body-sm text-light-on-surface-variant">Food · Dec 17</p>
-            </div>
-            <span class="font-medium text-body-md text-expense tabular-nums shrink-0">- Rs. 6,450</span>
-          </li>
-          <li class="py-2.5 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-body text-body-md text-light-on-surface truncate">Freelance UI Milestone</p>
-              <p class="font-body text-body-sm text-light-on-surface-variant">Income · Dec 15</p>
-            </div>
-            <span class="font-medium text-body-md text-income tabular-nums shrink-0">+ Rs. 25,000</span>
-          </li>
-        </ul>
-      </article>
-    </main>
+    <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"><div class="py-24 flex flex-col items-center justify-center gap-3 text-light-on-surface-variant"><div class="sw-inline-spinner"></div><p class="font-body text-body-sm">Loading your account data…</p></div></main>
 
     <!-- Mobile Bottom Navigation -->
     <nav aria-label="Mobile Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-2 grid grid-cols-5 gap-1">
@@ -274,5 +164,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="assets/js/format.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/auth.js"></script>
-  <script src="assets/js/pages/dashboard.js"></script>
+    <script src="assets/js/charts.js"></script>
+<script src="assets/js/pages/dashboard.js"></script>
 </body></html>

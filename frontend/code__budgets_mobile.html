@@ -125,6 +125,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-background pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -133,84 +136,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
         <span class="font-headline text-headline-sm text-light-on-surface">Budgets</span>
       </div>
-      <span class="font-label text-label-sm text-light-on-surface-variant">Dec 2026</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant" data-sw-period-pill="1"></span>
     </header>
 
-    <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
-      <!-- Overall Summary -->
-      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-2">
-        <div class="flex items-center justify-between">
-          <span class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">Monthly Budget</span>
-          <span class="font-label text-label-sm text-warning tabular-nums">88.3% used</span>
-        </div>
-        <p class="font-display text-headline-md text-light-on-surface tabular-nums">Rs. 114,750 <span class="text-body-sm font-normal text-light-on-surface-variant">/ Rs. 130,000</span></p>
-        <div class="w-full h-1.5 rounded-full bg-light-surface-container-low"><div class="h-full bg-warning rounded-full" style="width: 88.3%"></div></div>
-        <p class="font-body text-body-sm text-income tabular-nums">Rs. 15,250 remaining this month</p>
-      </article>
-
-      <!-- Category List -->
-      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant">
-        <article class="p-gutter-md flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-headline text-headline-sm text-light-on-surface">Shopping</span>
-            <span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">117% Exceeded</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-light-surface-container-low"><div class="h-full bg-expense rounded-full" style="width: 100%"></div></div>
-          <div class="flex justify-between font-body text-body-sm tabular-nums">
-            <span class="text-expense font-medium">Rs. 23,450 / Rs. 20,000</span>
-            <span class="text-expense">Over Rs. 3,450</span>
-          </div>
-        </article>
-
-        <article class="p-gutter-md flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-headline text-headline-sm text-light-on-surface">Education</span>
-            <span class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">96.0%</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-light-surface-container-low"><div class="h-full bg-warning rounded-full" style="width: 96%"></div></div>
-          <div class="flex justify-between font-body text-body-sm tabular-nums text-light-on-surface-variant">
-            <span>Rs. 24,000 / Rs. 25,000</span>
-            <span>Rs. 1,000 left</span>
-          </div>
-        </article>
-
-        <article class="p-gutter-md flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-headline text-headline-sm text-light-on-surface">Food</span>
-            <span class="px-2 py-0.5 rounded bg-warning-container text-on-warning-container font-label text-label-sm">85.5%</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-light-surface-container-low"><div class="h-full bg-warning rounded-full" style="width: 85.5%"></div></div>
-          <div class="flex justify-between font-body text-body-sm tabular-nums text-light-on-surface-variant">
-            <span>Rs. 34,200 / Rs. 40,000</span>
-            <span>Rs. 5,800 left</span>
-          </div>
-        </article>
-
-        <article class="p-gutter-md flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-headline text-headline-sm text-light-on-surface">Transportation</span>
-            <span class="px-2 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">74.0%</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-light-surface-container-low"><div class="h-full bg-light-primary rounded-full" style="width: 74%"></div></div>
-          <div class="flex justify-between font-body text-body-sm tabular-nums text-light-on-surface-variant">
-            <span>Rs. 18,500 / Rs. 25,000</span>
-            <span>Rs. 6,500 left</span>
-          </div>
-        </article>
-
-        <article class="p-gutter-md flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-headline text-headline-sm text-light-on-surface">Entertainment</span>
-            <span class="px-2 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">73.0%</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-light-surface-container-low"><div class="h-full bg-light-primary rounded-full" style="width: 73%"></div></div>
-          <div class="flex justify-between font-body text-body-sm tabular-nums text-light-on-surface-variant">
-            <span>Rs. 14,600 / Rs. 20,000</span>
-            <span>Rs. 5,400 left</span>
-          </div>
-        </article>
-      </section>
-    </main>
+    <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"><div class="py-24 flex flex-col items-center justify-center gap-3 text-light-on-surface-variant"><div class="sw-inline-spinner"></div><p class="font-body text-body-sm">Loading your account data…</p></div></main>
 
     <nav aria-label="Mobile Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-2 grid grid-cols-5 gap-1">
       <a href="code__dashboard_mobile.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant font-label text-label-sm"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Home</span></a>
@@ -228,5 +157,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="assets/js/format.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/auth.js"></script>
-  <script src="assets/js/pages/budgets.js"></script>
+    <script src="assets/js/charts.js"></script>
+<script src="assets/js/pages/budgets.js"></script>
 </body></html>

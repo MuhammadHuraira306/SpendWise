@@ -16,7 +16,7 @@
       amountInput.removeAttribute('aria-invalid');
       amountInput.classList.remove('border-expense');
     }
-    if (dateInput && !dateInput.value) dateInput.value = todayIso();
+    if (dateInput) dateInput.value = todayIso();
     if (descInput) descInput.value = '';
 
     // Hide static validation alerts from the Stitch reference template
@@ -25,9 +25,29 @@
     if (oldToast) oldToast.hidden = true;
 
     let selectedCat = 0;
-    const catButtons = form.querySelectorAll('button[type="button"]');
     const catSelect = form.querySelector('select');
-    if (type === 'expense' && catButtons.length >= 5 && !catSelect) {
+    const catRadios = form.querySelectorAll('input[type="radio"]');
+    const catButtons = form.querySelectorAll('button[type="button"]');
+
+    if (type === 'expense' && catRadios.length > 0 && !catSelect) {
+      function syncRadioStyles() {
+        catRadios.forEach(function (r) {
+          const lbl = r.closest('label');
+          if (!lbl) return;
+          if (r.checked) {
+            lbl.classList.add('border-light-primary', 'bg-light-primary-container', 'text-light-on-primary-container');
+            lbl.classList.remove('border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+          } else {
+            lbl.classList.remove('border-light-primary', 'bg-light-primary-container', 'text-light-on-primary-container');
+            lbl.classList.add('border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+          }
+        });
+      }
+      catRadios.forEach(function (r) {
+        r.addEventListener('change', syncRadioStyles);
+      });
+      syncRadioStyles();
+    } else if (type === 'expense' && catButtons.length >= 5 && !catSelect) {
       catButtons.forEach(function (btn) {
         const txt = (btn.textContent || '').trim();
         const idx = CATEGORY_NAMES.findIndex(function (c) { return c.toLowerCase() === txt.toLowerCase(); });
@@ -82,7 +102,14 @@
         description: description,
       };
       if (type === 'expense') {
-        payload.category = catSelect ? catSelect.value : selectedCat;
+        if (catSelect) {
+          payload.category = catSelect.value;
+        } else if (catRadios.length > 0) {
+          const checked = form.querySelector('input[type="radio"]:checked');
+          payload.category = checked ? checked.value : CATEGORY_NAMES[0];
+        } else {
+          payload.category = selectedCat;
+        }
       }
 
       const btn = form.querySelector('button[type="submit"]');
@@ -121,6 +148,7 @@
     if (explicitIncome || explicitExpense) {
       wireForm(explicitIncome, 'income');
       wireForm(explicitExpense, 'expense');
+      window.SW_UI.markReady();
       return;
     }
     const forms = document.querySelectorAll('form');
@@ -130,5 +158,6 @@
     } else if (forms.length === 1) {
       wireForm(forms[0], 'expense');
     }
+    window.SW_UI.markReady();
   });
 })();

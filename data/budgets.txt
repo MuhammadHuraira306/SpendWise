@@ -1,0 +1,10 @@
+1|Food|DEFAULT|22000.00
+1|Transportation|DEFAULT|12000.00
+1|Education|DEFAULT|15000.00
+1|Shopping|DEFAULT|16000.00
+1|Entertainment|DEFAULT|8000.00
+1|Food|2026-12|22000.00
+1|Transportation|2026-12|12000.00
+1|Education|2026-12|15000.00
+1|Shopping|2026-12|16000.00
+1|Entertainment|2026-12|8000.00

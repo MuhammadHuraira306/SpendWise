@@ -128,6 +128,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-background pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -139,10 +142,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <p class="font-body text-label-sm text-light-on-surface-variant leading-tight">Forecast from historical records</p>
         </div>
       </div>
-      <a href="code__settings_mobile.html" class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm inline-flex items-center justify-center" aria-label="Settings"><span>HT</span></a>
+      <a href="code__settings_mobile.html" class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm inline-flex items-center justify-center" aria-label="Settings"><span data-sw-user-field="initials"></span></a>
     </header>
 
-    <main id="pred-populated" class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"></main>
+    <main id="pred-populated" class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"><div class="py-24 flex flex-col items-center justify-center gap-3 text-light-on-surface-variant"><div class="sw-inline-spinner"></div><p class="font-body text-body-sm">Loading your account data…</p></div></main>
     <main id="pred-empty" hidden class="px-gutter-md py-gutter-md"></main>
 
     <nav aria-label="Mobile Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-2 grid grid-cols-5 gap-1">
@@ -158,5 +161,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="assets/js/format.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/auth.js"></script>
-  <script src="assets/js/pages/predictions.js"></script>
+    <script src="assets/js/charts.js"></script>
+<script src="assets/js/pages/predictions.js"></script>
 </body></html>

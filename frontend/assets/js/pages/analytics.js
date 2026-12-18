@@ -1,39 +1,20 @@
 (function () {
-  const { escapeHtml, formatRs, formatMonthLabel, formatMonthShort, CATEGORY_COLORS } = window.SW_FMT;
+  const { escapeHtml, formatRs, formatMonthLabel, CATEGORY_COLORS } = window.SW_FMT;
+  const C = window.SW_CHARTS;
 
-  function buildBarChart(months) {
-    if (!months || months.length === 0) {
-      return '<div class="py-12 text-center text-body-sm text-light-on-surface-variant">Add transactions to view monthly comparisons.</div>';
-    }
-    const maxVal = Math.max.apply(null, months.map(function (m) { return Math.max(m.totalIncome, m.totalExpenses); }).concat([10000]));
-    const yMax = Math.ceil(maxVal / 50000) * 50000;
-    let grid = '';
-    [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
-      const y = (208 - t * 184).toFixed(1);
-      const val = yMax * t;
-      grid += '<line x1="48" y1="' + y + '" x2="540" y2="' + y + '" stroke="#E4E0D6" stroke-width="1" stroke-dasharray="3 3"/>';
-      grid += '<text x="42" y="' + (Number(y) + 4) + '" fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="end">' + (val >= 1000 ? Math.round(val / 1000) + 'k' : Math.round(val)) + '</text>';
-    });
-    const slot = 492 / months.length;
-    const barW = Math.min(22, slot * 0.28);
-    let bars = '';
-    months.forEach(function (m, i) {
-      const cx = 48 + slot * i + slot / 2;
-      const ih = (m.totalIncome / yMax) * 184;
-      const eh = (m.totalExpenses / yMax) * 184;
-      bars += '<rect x="' + (cx - barW - 2).toFixed(1) + '" y="' + (208 - ih).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0, ih).toFixed(1) + '" rx="2" fill="#15803D"><title>' + formatMonthLabel(m.month) + ' Income: ' + formatRs(m.totalIncome) + '</title></rect>';
-      bars += '<rect x="' + (cx + 2).toFixed(1) + '" y="' + (208 - eh).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0, eh).toFixed(1) + '" rx="2" fill="#C23B38"><title>' + formatMonthLabel(m.month) + ' Expenses: ' + formatRs(m.totalExpenses) + '</title></rect>';
-      bars += '<text x="' + cx.toFixed(1) + '" y="228" fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="middle">' + formatMonthShort(m.month) + '</text>';
-    });
-    return '<svg viewBox="0 0 560 240" class="w-full h-auto" role="img" aria-label="Grouped bar chart comparing monthly income and expenses">' + grid + bars + '</svg>';
-  }
+  let activePeriod = 'latest';
+  let activeRange = '6m';
+  let pieMode = 'pie';
+  let cachedSummary = null;
+  let cachedCats = null;
+  let cachedMonthly = null;
+  let anaReqId = 0;
 
-  async function loadAnalytics(period) {
-    const [summary, cats, monthly] = await Promise.all([
-      window.SW_API.get('/api/analytics/summary?period=' + encodeURIComponent(period)),
-      window.SW_API.get('/api/analytics/categories?period=' + encodeURIComponent(period)),
-      window.SW_API.get('/api/analytics/monthly?range=6m'),
-    ]);
+  function render() {
+    const summary = cachedSummary;
+    const cats = cachedCats;
+    const monthly = cachedMonthly;
+    if (!summary || !cats || !monthly) return;
 
     const main = document.querySelector('main');
     if (!main) return;
@@ -46,49 +27,157 @@
         sp.textContent = pShort;
       }
     });
-    const catRows = (cats.categories || []).slice().sort(function (a, b) { return b.amount - a.amount; }).map(function (c) {
-      return (
-        '<div class="flex flex-col gap-1.5">' +
-          '<div class="flex items-center justify-between text-body-sm">' +
-            '<span class="inline-flex items-center gap-2 font-medium text-light-on-surface"><span class="w-2.5 h-2.5 rounded-sm" style="background:' + CATEGORY_COLORS[c.index] + '"></span>' + escapeHtml(c.name) + '</span>' +
-            '<span class="tabular-nums"><strong>' + formatRs(c.amount) + '</strong> <span class="text-light-on-surface-variant">(' + c.percent.toFixed(1) + '%)</span></span>' +
-          '</div>' +
-          '<div class="w-full h-2 rounded-full bg-light-surface-container-low overflow-hidden"><div class="h-full rounded-full" style="width:' + c.percent.toFixed(1) + '%;background:' + CATEGORY_COLORS[c.index] + '"></div></div>' +
-        '</div>'
-      );
-    }).join('');
+
+    const sortedCats = (cats.categories || []).slice().sort(function (a, b) { return b.amount - a.amount; });
+    const pieItems = sortedCats.map(function (c) {
+      return { index: c.index, name: c.name, value: c.amount, color: CATEGORY_COLORS[c.index] };
+    });
 
     const hi = summary.highestExpense;
     const lo = summary.lowestExpense;
+    const avgInc = summary.incomeCount > 0 ? summary.totalIncome / summary.incomeCount : 0;
+    const avgExp = summary.expenseCount > 0 ? summary.totalExpense / summary.expenseCount : 0;
+    const coverage = summary.totalExpense > 0 ? (summary.totalIncome / summary.totalExpense).toFixed(2) + '×' : '—';
 
     main.innerHTML =
-      '<section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">' +
-        '<div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">' +
-          '<div class="flex items-center justify-between gap-2"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">' + escapeHtml(pTitle) + '</span>' + (summary.totalIncome > 0 ? '<span class="text-label-sm bg-income-container text-on-income-container px-2.5 py-0.5 rounded tabular-nums">' + summary.savingsRate.toFixed(1) + '% Savings Rate</span>' : '') + '</div>' +
-          '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">' +
-            '<div><p class="text-label-md text-light-on-surface-variant">Remaining Balance</p><p class="font-display text-display-lg mt-1 tabular-nums ' + (summary.balance < 0 ? 'text-expense' : 'text-light-on-surface') + '">' + formatRs(summary.balance) + '</p></div>' +
-            '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4"><p class="text-label-md text-light-on-surface-variant">Total Income</p><p class="font-display text-headline-md text-income mt-1 tabular-nums">' + formatRs(summary.totalIncome) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.incomeCount + ' entries</p></div>' +
-            '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4"><p class="text-label-md text-light-on-surface-variant">Total Expenses</p><p class="font-display text-headline-md text-expense mt-1 tabular-nums">' + formatRs(summary.totalExpense) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.expenseCount + ' entries</p></div>' +
+      '<div class="flex flex-col gap-gutter-lg sw-animate-in">' +
+        /* Summary Hero & Extremes */
+        '<section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">' +
+          '<div class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant border-t-[3px] border-t-light-primary rounded-lg p-6 flex flex-col justify-between gap-4">' +
+            '<div class="flex items-center justify-between gap-2"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">' + escapeHtml(pTitle) + '</span>' + (summary.totalIncome > 0 ? '<span class="text-label-sm bg-income-container text-on-income-container px-2.5 py-0.5 rounded tabular-nums">' + summary.savingsRate.toFixed(1) + '% Savings Rate</span>' : '') + '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">' +
+              '<div><p class="text-label-md text-light-on-surface-variant">Remaining Balance</p><p class="font-display text-display-lg mt-1 tabular-nums ' + (summary.balance < 0 ? 'text-expense' : 'text-light-on-surface') + '">' + formatRs(summary.balance) + '</p></div>' +
+              '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4"><p class="text-label-md text-light-on-surface-variant">Total Income</p><p class="font-display text-headline-md text-income mt-1 tabular-nums">' + formatRs(summary.totalIncome) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.incomeCount + ' entries · avg ' + formatRs(avgInc) + '</p></div>' +
+              '<div class="sm:border-l sm:border-light-outline-variant sm:pl-4"><p class="text-label-md text-light-on-surface-variant">Total Expenses</p><p class="font-display text-headline-md text-expense mt-1 tabular-nums">' + formatRs(summary.totalExpense) + '</p><p class="text-body-sm text-light-on-surface-variant">' + summary.expenseCount + ' entries · avg ' + formatRs(avgExp) + '</p></div>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-        '<div class="lg:col-span-5 bg-light-surface-container-low border border-light-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">' +
-          '<span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">Single-Transaction Extremes</span>' +
-          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
-            '<div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-3.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-label-sm text-light-on-surface-variant">Highest Expense</span><span class="w-2 h-2 rounded-full bg-expense"></span></div><p class="font-display text-headline-md text-expense tabular-nums">' + (hi ? formatRs(hi.amount) : '—') + '</p><p class="text-body-sm truncate">' + (hi ? escapeHtml(hi.description + ' · ' + hi.category) : 'No expenses') + '</p>' + (hi ? '<p class="font-mono text-mono-sm text-light-on-surface-variant">#' + hi.id + '</p>' : '') + '</div>' +
-            '<div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-3.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-label-sm text-light-on-surface-variant">Lowest Expense</span><span class="w-2 h-2 rounded-full bg-cat-food"></span></div><p class="font-display text-headline-md text-light-on-surface tabular-nums">' + (lo ? formatRs(lo.amount) : '—') + '</p><p class="text-body-sm truncate">' + (lo ? escapeHtml(lo.description + ' · ' + lo.category) : 'No expenses') + '</p>' + (lo ? '<p class="font-mono text-mono-sm text-light-on-surface-variant">#' + lo.id + '</p>' : '') + '</div>' +
+          '<div class="lg:col-span-5 sw-depth-card bg-light-surface-container-low border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
+            '<div class="flex items-center justify-between"><span class="text-label-md uppercase tracking-wider text-light-on-surface-variant">Single-Transaction Extremes</span><span class="text-label-sm px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant">Coverage: ' + coverage + '</span></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+              '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-label-sm text-light-on-surface-variant">Highest Expense</span><span class="w-2.5 h-2.5 rounded-full bg-expense"></span></div><p class="font-display text-headline-md text-expense tabular-nums">' + (hi ? formatRs(hi.amount) : '—') + '</p><p class="text-body-sm truncate">' + (hi ? escapeHtml(hi.description + ' · ' + hi.category) : 'No expenses') + '</p>' + (hi ? '<p class="font-mono text-mono-sm text-light-on-surface-variant">#' + hi.id + '</p>' : '') + '</div>' +
+              '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="text-label-sm text-light-on-surface-variant">Lowest Expense</span><span class="w-2.5 h-2.5 rounded-full bg-cat-food"></span></div><p class="font-display text-headline-md text-light-on-surface tabular-nums">' + (lo ? formatRs(lo.amount) : '—') + '</p><p class="text-body-sm truncate">' + (lo ? escapeHtml(lo.description + ' · ' + lo.category) : 'No expenses') + '</p>' + (lo ? '<p class="font-mono text-mono-sm text-light-on-surface-variant">#' + lo.id + '</p>' : '') + '</div>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-      '</section>' +
-      '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
-        '<article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-4">' +
-          '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant"><div><h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Financial Comparison</h2><p class="text-body-sm text-light-on-surface-variant">Income vs expenses across recent months</p></div><div class="flex items-center gap-4 text-label-sm text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-income"></span>Income</span><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses</span></div></header>' +
-          buildBarChart(monthly.months) +
-        '</article>' +
-        '<article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">' +
-          '<div class="flex flex-col gap-4"><header class="pb-3 border-b border-light-outline-variant"><h2 class="font-headline text-headline-sm text-light-on-surface">Category Breakdown</h2><p class="text-body-sm text-light-on-surface-variant">Share of spending across 5 categories</p></header><div class="flex flex-col gap-3.5">' + catRows + '</div></div>' +
-          (cats.topCategory ? '<p class="pt-3 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant">You spend the most on <strong class="text-light-on-surface">' + escapeHtml(cats.topCategory) + '</strong>.</p>' : '') +
-        '</article>' +
-      '</section>';
+        '</section>' +
+
+        /* Monthly Grouped Bar Chart + Net Savings Diverging Bar Chart */
+        '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+            '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
+              '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Income vs Expenses Bar Chart</h2><p class="text-body-sm text-light-on-surface-variant">Side-by-side comparison across recorded months</p></div>' +
+              '<div class="sw-seg-group" role="group" aria-label="Monthly range">' +
+                '<button type="button" data-ana-range="3m" class="sw-seg-btn ' + (activeRange === '3m' ? 'is-active' : '') + '">3M</button>' +
+                '<button type="button" data-ana-range="6m" class="sw-seg-btn ' + (activeRange === '6m' ? 'is-active' : '') + '">6M</button>' +
+                '<button type="button" data-ana-range="12m" class="sw-seg-btn ' + (activeRange === '12m' ? 'is-active' : '') + '">12M</button>' +
+              '</div>' +
+            '</header>' +
+            C.buildGroupedBarChart(monthly.months) +
+            '<div class="flex items-center justify-center gap-6 text-label-sm text-light-on-surface-variant">' +
+              '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-income"></span>Income</span>' +
+              '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses</span>' +
+            '</div>' +
+          '</article>' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
+            '<header class="pb-3 border-b border-light-outline-variant">' +
+              '<h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Net Savings</h2>' +
+              '<p class="text-body-sm text-light-on-surface-variant">Surplus (teal) vs deficit (red) per month</p>' +
+            '</header>' +
+            C.buildNetSavingsBarChart(monthly.months) +
+            '<p class="text-body-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">Income coverage ratio: <strong class="text-light-on-surface">' + coverage + '</strong></p>' +
+          '</article>' +
+        '</section>' +
+
+        /* Category Pie Chart + Category Horizontal Bar Chart */
+        '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
+            '<header class="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
+              '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Category Share</h2><p class="text-body-sm text-light-on-surface-variant">Interactive ' + (pieMode === 'pie' ? 'pie' : 'donut') + ' breakdown</p></div>' +
+              '<div class="sw-seg-group">' +
+                '<button type="button" data-ana-pie="pie" class="sw-seg-btn ' + (pieMode === 'pie' ? 'is-active' : '') + '">Pie</button>' +
+                '<button type="button" data-ana-pie="donut" class="sw-seg-btn ' + (pieMode === 'donut' ? 'is-active' : '') + '">Donut</button>' +
+              '</div>' +
+            '</header>' +
+            C.buildPieChart(pieItems, { mode: pieMode, centerLabel: 'Expenses', size: 220 }) +
+            (cats.topCategory ? '<p class="pt-3 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant text-center">Highest spending category: <strong class="text-light-on-surface">' + escapeHtml(cats.topCategory) + '</strong></p>' : '') +
+          '</article>' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
+            '<div class="flex flex-col gap-4">' +
+              '<header class="pb-3 border-b border-light-outline-variant"><h2 class="font-headline text-headline-sm text-light-on-surface">Category Breakdown Bar Chart</h2><p class="text-body-sm text-light-on-surface-variant">Ranked spend across all 5 categories</p></header>' +
+              '<div class="flex flex-col gap-4">' + C.buildHorizontalCategoryBars(sortedCats) + '</div>' +
+            '</div>' +
+            '<div class="pt-3 border-t border-light-outline-variant grid grid-cols-2 sm:grid-cols-3 gap-3 text-body-sm">' +
+              '<div><span class="text-light-on-surface-variant">Avg Income Entry</span><p class="font-semibold tabular-nums text-income mt-0.5">' + formatRs(avgInc) + '</p></div>' +
+              '<div><span class="text-light-on-surface-variant">Avg Expense Entry</span><p class="font-semibold tabular-nums text-expense mt-0.5">' + formatRs(avgExp) + '</p></div>' +
+              '<div><span class="text-light-on-surface-variant">Total Entries</span><p class="font-semibold tabular-nums text-light-on-surface mt-0.5">' + (summary.incomeCount + summary.expenseCount) + '</p></div>' +
+            '</div>' +
+          '</article>' +
+        '</section>' +
+
+        /* Growth & Savings Rate Visuals Row */
+        '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+            '<header class="pb-3 border-b border-light-outline-variant">' +
+              '<h2 class="font-headline text-headline-sm text-light-on-surface">Cumulative Balance Growth</h2>' +
+              '<p class="text-body-sm text-light-on-surface-variant">Running net balance curve across recorded months</p>' +
+            '</header>' +
+            C.buildCumulativeBalanceChart(monthly.months) +
+          '</article>' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+            '<header class="pb-3 border-b border-light-outline-variant">' +
+              '<h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Savings Rate (%)</h2>' +
+              '<p class="text-body-sm text-light-on-surface-variant">Share of income retained each month</p>' +
+            '</header>' +
+            C.buildSavingsRateBarChart(monthly.months) +
+          '</article>' +
+        '</section>' +
+
+        /* Stacked Category History */
+        '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+          '<header class="pb-3 border-b border-light-outline-variant">' +
+            '<h2 class="font-headline text-headline-sm text-light-on-surface">Stacked Category History</h2>' +
+            '<p class="text-body-sm text-light-on-surface-variant">Monthly expense totals broken down across all 5 categories</p>' +
+          '</header>' +
+          C.buildStackedCategoryBarChart(monthly.months) +
+        '</section>' +
+      '</div>';
+
+    main.querySelectorAll('[data-ana-range]').forEach(function (b) {
+      b.onclick = function () {
+        activeRange = b.getAttribute('data-ana-range');
+        loadAnalytics(activePeriod, activeRange).catch(function (err) {
+          window.SW_UI.showToast('error', 'Error', err.message);
+        });
+      };
+    });
+    main.querySelectorAll('[data-ana-pie]').forEach(function (b) {
+      b.onclick = function () { pieMode = b.getAttribute('data-ana-pie'); render(); };
+    });
+    window.SW_UI.refreshIcons();
+    window.SW_UI.markReady();
+  }
+
+  async function loadAnalytics(period, range) {
+    const id = ++anaReqId;
+    const reqPeriod = period || activePeriod;
+    const reqRange = range || activeRange;
+    activePeriod = reqPeriod;
+    activeRange = reqRange;
+    const main = document.querySelector('main');
+    if (main && cachedSummary) main.classList.add('sw-is-refreshing');
+    try {
+      const [summary, cats, monthly] = await Promise.all([
+        window.SW_API.get('/api/analytics/summary?period=' + encodeURIComponent(reqPeriod)),
+        window.SW_API.get('/api/analytics/categories?period=' + encodeURIComponent(reqPeriod)),
+        window.SW_API.get('/api/analytics/monthly?range=' + encodeURIComponent(reqRange)),
+      ]);
+      if (id !== anaReqId) return;
+      cachedSummary = summary;
+      cachedCats = cats;
+      cachedMonthly = monthly;
+      render();
+    } finally {
+      if (id === anaReqId && main) main.classList.remove('sw-is-refreshing');
+    }
   }
 
   document.addEventListener('DOMContentLoaded', async function () {
@@ -98,14 +187,15 @@
     if (sel) {
       sel.innerHTML = '<option value="latest">Latest Month</option><option value="last3">Last 3 Months</option><option value="all">All Recorded Time</option>';
       sel.addEventListener('change', function () {
-        loadAnalytics(sel.value).catch(function (err) {
+        loadAnalytics(sel.value, activeRange).catch(function (err) {
           window.SW_UI.showToast('error', 'Error', err.message);
         });
       });
     }
     try {
-      await loadAnalytics('latest');
+      await loadAnalytics('latest', '6m');
     } catch (err) {
+      window.SW_UI.showLoadError('Failed to load analytics', err.message);
       window.SW_UI.showToast('error', 'Failed to load analytics', err.message);
     }
   });

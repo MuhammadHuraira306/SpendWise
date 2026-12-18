@@ -125,6 +125,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
+  <link rel="stylesheet" href="assets/css/enhance.css">
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <main class="min-h-[884px] flex flex-col justify-between px-gutter-md py-gutter-lg bg-light-background" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -133,7 +134,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <span class="font-headline text-headline-sm text-light-on-surface">SpendWise</span>
     </div>
 
-    <div class="w-full flex flex-col gap-gutter-md my-auto py-6">
+    <div class="w-full flex flex-col gap-gutter-md my-auto py-4">
+      <div id="sw-signup-3d-mobile" class="sw-3d-stage w-full h-44" aria-label="Interactive 3D SpendWise finance animation"></div>
       <header class="flex flex-col gap-1">
         <p class="font-label text-label-md uppercase tracking-wider text-light-primary">Get Started</p>
         <h1 class="font-headline text-headline-lg text-light-on-surface">Create account</h1>
@@ -178,4 +180,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/auth.js"></script>
   <script>document.addEventListener("DOMContentLoaded", function () { window.SW_AUTH.initSignupPage(); });</script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import { mountSignup3D } from './assets/js/signup-3d.js';
+    const stage = document.getElementById('sw-signup-3d-mobile');
+    if (stage) mountSignup3D(stage, { compact: true, celebration: false });
+  </script>
 </body></html>

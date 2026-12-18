@@ -17,6 +17,8 @@ using json = nlohmann::json;
 
 static void sendJson(httplib::Response& res, int status, const json& body) {
     res.status = status;
+    res.set_header("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.set_header("Pragma", "no-cache");
     res.set_content(body.dump(), "application/json; charset=utf-8");
 }
 
@@ -24,36 +26,116 @@ static void sendError(httplib::Response& res, int status, const std::string& mes
     sendJson(res, status, json{{"error", message}});
 }
 
+static bool isHttpsRequest(const httplib::Request& req) {
+    if (req.has_header("X-Forwarded-Proto")) {
+        std::string proto = toLower(trim(req.get_header_value("X-Forwarded-Proto")));
+        if (proto.find("https") != std::string::npos) return true;
+    }
+    if (req.has_header("Origin")) {
+        std::string origin = toLower(trim(req.get_header_value("Origin")));
+        if (origin.rfind("https://", 0) == 0) return true;
+    }
+    if (req.has_header("Referer")) {
+        std::string ref = toLower(trim(req.get_header_value("Referer")));
+        if (ref.rfind("https://", 0) == 0) return true;
+    }
+    return false;
+}
+
 static std::string extractSessionToken(const httplib::Request& req) {
-    if (!req.has_header("Cookie")) return "";
-    std::string cookieHeader = req.get_header_value("Cookie");
-    std::vector<std::string> parts = splitLine(cookieHeader, ';');
-    std::string prefix = std::string(SESSION_COOKIE_NAME) + "=";
-    for (size_t i = 0; i < parts.size(); i++) {
-        std::string item = trim(parts[i]);
-        if (item.rfind(prefix, 0) == 0) {
-            return item.substr(prefix.length());
+    if (req.has_header("Cookie")) {
+        std::string cookieHeader = req.get_header_value("Cookie");
+        std::vector<std::string> parts = splitLine(cookieHeader, ';');
+        std::string prefix = std::string(SESSION_COOKIE_NAME) + "=";
+        for (size_t i = 0; i < parts.size(); i++) {
+            std::string item = trim(parts[i]);
+            if (item.rfind(prefix, 0) == 0) {
+                std::string tok = item.substr(prefix.length());
+                if (!tok.empty()) return tok;
+            }
+        }
+    }
+    if (req.has_header("Authorization")) {
+        std::string auth = trim(req.get_header_value("Authorization"));
+        if (auth.size() > 7 && toLower(auth.substr(0, 7)) == "bearer ") {
+            return trim(auth.substr(7));
         }
     }
     return "";
 }
 
-static void setSessionCookie(httplib::Response& res, const std::string& token, bool rememberMe) {
+static void setSessionCookie(const httplib::Request& req, httplib::Response& res, const std::string& token, bool rememberMe) {
     long long maxAge = rememberMe ? SESSION_TTL_REMEMBER : SESSION_TTL_STANDARD;
-    std::string cookie = std::string(SESSION_COOKIE_NAME) + "=" + token +
-                         "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
-                         std::to_string(maxAge);
+    std::string attrs = isHttpsRequest(req)
+                            ? "; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age="
+                            : "; Path=/; HttpOnly; SameSite=Lax; Max-Age=";
+    std::string cookie = std::string(SESSION_COOKIE_NAME) + "=" + token + attrs + std::to_string(maxAge);
     res.set_header("Set-Cookie", cookie);
 }
 
-static void clearSessionCookie(httplib::Response& res) {
-    std::string cookie = std::string(SESSION_COOKIE_NAME) +
-                         "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+static void clearSessionCookie(const httplib::Request& req, httplib::Response& res) {
+    std::string attrs = isHttpsRequest(req)
+                            ? "=; Path=/; HttpOnly; SameSite=None; Secure; Partitioned; Max-Age=0"
+                            : "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+    std::string cookie = std::string(SESSION_COOKIE_NAME) + attrs;
     res.set_header("Set-Cookie", cookie);
 }
 
-// Authenticates using server-side session cookie only (never trusts client user_id)
+static bool hasCookieAuthOnly(const httplib::Request& req) {
+    bool hasCookie = false;
+    if (req.has_header("Cookie")) {
+        std::string cookieHeader = req.get_header_value("Cookie");
+        std::vector<std::string> parts = splitLine(cookieHeader, ';');
+        std::string prefix = std::string(SESSION_COOKIE_NAME) + "=";
+        for (size_t i = 0; i < parts.size(); i++) {
+            std::string item = trim(parts[i]);
+            if (item.rfind(prefix, 0) == 0 && item.length() > prefix.length()) {
+                hasCookie = true;
+                break;
+            }
+        }
+    }
+    bool hasBearer = false;
+    if (req.has_header("Authorization")) {
+        std::string auth = trim(req.get_header_value("Authorization"));
+        if (auth.size() > 7 && toLower(auth.substr(0, 7)) == "bearer ") {
+            hasBearer = true;
+        }
+    }
+    return hasCookie && !hasBearer;
+}
+
+static std::string extractOriginHost(const std::string& origin) {
+    std::string o = toLower(trim(origin));
+    size_t schemePos = o.find("://");
+    if (schemePos == std::string::npos) return "";
+    std::string rest = o.substr(schemePos + 3);
+    size_t slashPos = rest.find('/');
+    if (slashPos != std::string::npos) rest = rest.substr(0, slashPos);
+    return rest;
+}
+
+static bool isCrossOriginCookieMutation(const httplib::Request& req) {
+    if (req.method == "GET" || req.method == "HEAD" || req.method == "OPTIONS") return false;
+    if (!hasCookieAuthOnly(req)) return false;
+    if (!req.has_header("Origin")) return false;
+    std::string originHost = extractOriginHost(req.get_header_value("Origin"));
+    if (originHost.empty()) return true;
+    std::string expectedHost = req.has_header("X-Forwarded-Host")
+                                   ? toLower(trim(req.get_header_value("X-Forwarded-Host")))
+                                   : (req.has_header("Host") ? toLower(trim(req.get_header_value("Host"))) : "");
+    // Handle comma-separated X-Forwarded-Host
+    size_t commaPos = expectedHost.find(',');
+    if (commaPos != std::string::npos) expectedHost = trim(expectedHost.substr(0, commaPos));
+    return !expectedHost.empty() && originHost != expectedHost;
+}
+
+// Authenticates using validated server-side session token (cookie or Bearer header; never trusts client user_id)
 static int requireAuth(const httplib::Request& req, httplib::Response& res, AppState& state) {
+    if (isCrossOriginCookieMutation(req)) {
+        sendError(res, 403, "Cross-origin request rejected.");
+        return -1;
+    }
     std::string token = extractSessionToken(req);
     int userId = getAuthenticatedUserId(state, token);
     if (userId < 0) {
@@ -238,6 +320,28 @@ static std::vector<Transaction> filterByPeriod(
     return getUserTransactionsForMonth(state, userId, latest);
 }
 
+static bool extractJsonString(const json& body, const std::string& key, std::string& outVal, const std::string& fallback = "") {
+    if (!body.contains(key)) {
+        outVal = fallback;
+        return true;
+    }
+    const json& v = body[key];
+    if (!v.is_string()) return false;
+    outVal = v.get<std::string>();
+    return true;
+}
+
+static bool extractJsonBool(const json& body, const std::string& key, bool& outVal, bool fallback = false) {
+    if (!body.contains(key)) {
+        outVal = fallback;
+        return true;
+    }
+    const json& v = body[key];
+    if (!v.is_boolean()) return false;
+    outVal = v.get<bool>();
+    return true;
+}
+
 static bool extractJsonAmount(const json& body, const std::string& key, double& outVal) {
     if (!body.contains(key)) return false;
     const json& v = body[key];
@@ -275,10 +379,15 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
 
-        std::string name = body.value("name", "");
-        std::string email = body.value("email", "");
-        std::string password = body.value("password", "");
-        bool rememberMe = body.value("rememberMe", false);
+        std::string name, email, password;
+        bool rememberMe = false;
+        if (!extractJsonString(body, "name", name) ||
+            !extractJsonString(body, "email", email) ||
+            !extractJsonString(body, "password", password) ||
+            !extractJsonBool(body, "rememberMe", rememberMe, false)) {
+            sendError(res, 400, "Invalid registration fields.");
+            return;
+        }
 
         std::lock_guard<std::mutex> lock(state.dataMutex);
         User created;
@@ -291,9 +400,9 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
 
         std::string token = createSession(state, created.id, rememberMe);
         if (!token.empty()) {
-            setSessionCookie(res, token, rememberMe);
+            setSessionCookie(req, res, token, rememberMe);
         }
-        sendJson(res, 201, json{{"user", userToJson(created)}});
+        sendJson(res, 201, json{{"user", userToJson(created)}, {"sessionToken", token}});
     });
 
     // POST /api/auth/login
@@ -301,9 +410,14 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
 
-        std::string email = body.value("email", "");
-        std::string password = body.value("password", "");
-        bool rememberMe = body.value("rememberMe", false);
+        std::string email, password;
+        bool rememberMe = false;
+        if (!extractJsonString(body, "email", email) ||
+            !extractJsonString(body, "password", password) ||
+            !extractJsonBool(body, "rememberMe", rememberMe, false)) {
+            sendError(res, 400, "Invalid login credentials format.");
+            return;
+        }
 
         std::lock_guard<std::mutex> lock(state.dataMutex);
         User user;
@@ -314,8 +428,8 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             return;
         }
 
-        setSessionCookie(res, token, rememberMe);
-        sendJson(res, 200, json{{"user", userToJson(user)}});
+        setSessionCookie(req, res, token, rememberMe);
+        sendJson(res, 200, json{{"user", userToJson(user)}, {"sessionToken", token}});
     });
 
     // POST /api/auth/logout
@@ -325,7 +439,7 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             std::lock_guard<std::mutex> lock(state.dataMutex);
             destroySession(state, token);
         }
-        clearSessionCookie(res);
+        clearSessionCookie(req, res);
         sendJson(res, 200, json{{"message", "Logged out successfully."}});
     });
 
@@ -390,9 +504,13 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         int userId = requireAuth(req, res, state);
         if (userId < 0) return;
 
-        std::string name = body.value("name", "");
-        std::string email = body.value("email", "");
-        std::string dateFormat = body.value("dateFormat", "");
+        std::string name, email, dateFormat;
+        if (!extractJsonString(body, "name", name) ||
+            !extractJsonString(body, "email", email) ||
+            !extractJsonString(body, "dateFormat", dateFormat)) {
+            sendError(res, 400, "Invalid profile fields.");
+            return;
+        }
 
         User updated;
         std::string err;
@@ -413,8 +531,12 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         int userId = requireAuth(req, res, state);
         if (userId < 0) return;
 
-        std::string currentPw = body.value("currentPassword", "");
-        std::string newPw = body.value("newPassword", "");
+        std::string currentPw, newPw;
+        if (!extractJsonString(body, "currentPassword", currentPw) ||
+            !extractJsonString(body, "newPassword", newPw)) {
+            sendError(res, 400, "Invalid password fields.");
+            return;
+        }
 
         std::string err;
         int status = 400;
@@ -430,22 +552,22 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         json body;
         if (!parseJsonBody(req, res, body)) return;
 
-        std::string confirm = body.value("confirmation", "");
-        if (confirm != "DELETE") {
-            sendError(res, 400, "Type DELETE to confirm account deletion.");
-            return;
-        }
-
         std::lock_guard<std::mutex> lock(state.dataMutex);
         int userId = requireAuth(req, res, state);
         if (userId < 0) return;
+
+        std::string confirm;
+        if (!extractJsonString(body, "confirmation", confirm) || confirm != "DELETE") {
+            sendError(res, 400, "Type DELETE to confirm account deletion.");
+            return;
+        }
 
         std::string err;
         if (!deleteUserAccount(state, userId, err)) {
             sendError(res, 500, err);
             return;
         }
-        clearSessionCookie(res);
+        clearSessionCookie(req, res);
         sendJson(res, 200, json{{"message", "Account permanently deleted."}});
     });
 
@@ -504,7 +626,14 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         int userId = requireAuth(req, res, state);
         if (userId < 0) return;
 
-        std::string typeStr = toLower(trim(body.value("type", "")));
+        std::string typeRaw, date, description;
+        if (!extractJsonString(body, "type", typeRaw) ||
+            !extractJsonString(body, "date", date) ||
+            !extractJsonString(body, "description", description)) {
+            sendError(res, 400, "Invalid transaction field type.");
+            return;
+        }
+        std::string typeStr = toLower(trim(typeRaw));
         int type = 0;
         if (typeStr == "income") type = INCOME;
         else if (typeStr == "expense") type = EXPENSE;
@@ -516,8 +645,6 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         }
 
         int category = (type == EXPENSE) ? extractJsonCategory(body) : -1;
-        std::string date = body.value("date", "");
-        std::string description = body.value("description", "");
 
         Transaction created;
         std::vector<TransactionWarning> warnings;
@@ -565,8 +692,13 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         if (existing.type == EXPENSE && body.contains("category")) {
             category = extractJsonCategory(body);
         }
-        std::string date = body.contains("date") ? body.value("date", "") : existing.date;
-        std::string desc = body.contains("description") ? body.value("description", "") : existing.description;
+        std::string date = existing.date;
+        std::string desc = existing.description;
+        if (!extractJsonString(body, "date", date, existing.date) ||
+            !extractJsonString(body, "description", desc, existing.description)) {
+            sendError(res, 400, "Invalid transaction field type.");
+            return;
+        }
 
         Transaction updated;
         std::vector<TransactionWarning> warnings;
@@ -625,7 +757,12 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
         int userId = requireAuth(req, res, state);
         if (userId < 0) return;
 
-        std::string monthKey = trim(body.value("month", ""));
+        std::string monthRaw;
+        if (!extractJsonString(body, "month", monthRaw, "")) {
+            sendError(res, 400, "Invalid month field.");
+            return;
+        }
+        std::string monthKey = trim(monthRaw);
         if (monthKey.empty()) {
             monthKey = resolveDefaultMonth(state, userId);
         }
@@ -635,6 +772,7 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
 
         if (body.contains("limits") && body["limits"].is_object()) {
             const json& mapObj = body["limits"];
+            bool anyMatched = false;
             for (int c = 0; c < NUM_CATEGORIES; c++) {
                 std::string name = CATEGORY_NAMES[c];
                 if (mapObj.contains(name)) {
@@ -643,7 +781,12 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
                         return;
                     }
                     hasCat[c] = true;
+                    anyMatched = true;
                 }
+            }
+            if (!anyMatched) {
+                sendError(res, 400, "No valid spending categories found in 'limits'.");
+                return;
             }
         } else if (body.contains("category")) {
             int c = extractJsonCategory(body);

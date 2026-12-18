@@ -128,6 +128,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -150,10 +153,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </nav>
       </div>
       <div class="border-t border-light-outline-variant p-gutter-md flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0" data-sw-user-field="initials"></span>
         <div class="min-w-0 flex-1">
-          <p class="font-label text-label-md text-light-on-surface truncate">Hamza Tariq</p>
-          <p class="font-body text-body-sm text-light-on-surface-variant truncate">hamza@spendwise.pk</p>
+          <p class="font-label text-label-md text-light-on-surface truncate" data-sw-user-field="name"></p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-sw-user-field="email"></p>
         </div>
       </div>
     </aside>
@@ -187,24 +190,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="px-2.5 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">Income</span>
           </header>
 
-          <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); document.getElementById(&#39;income-toast&#39;).hidden = false;">
+          <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault();">
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Amount (PKR) <span class="text-expense">*</span></span>
               <div class="relative flex items-center">
                 <span class="absolute left-3 font-label text-label-md text-light-on-surface-variant">Rs.</span>
-                <input type="number" min="1" value="45000" placeholder="e.g. 50000" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md font-medium text-light-on-surface tabular-nums focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <input type="number" min="1" value="" placeholder="e.g. 50000" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md font-medium text-light-on-surface tabular-nums focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
               </div>
               <span class="font-body text-body-sm text-light-on-surface-variant">Enter positive amount in Pakistani Rupees</span>
             </label>
 
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Date <span class="text-expense">*</span></span>
-              <input type="date" value="2026-12-18" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <input type="date" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
             </label>
 
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Description <span class="text-expense">*</span></span>
-              <input type="text" value="UI Consulting Retainer — December" placeholder="e.g. Monthly Salary, Client Invoice" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <input type="text" value="" placeholder="e.g. Monthly Salary, Client Invoice" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-income focus:ring-1 focus:ring-income focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
             </label>
 
             <div class="pt-2 flex items-center justify-end gap-2">
@@ -217,7 +220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </form>
 
           <div id="income-toast" class="px-3 py-2.5 rounded bg-income-container text-on-income-container flex items-center justify-between gap-2 font-body text-body-sm">
-            <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>Income saved: + Rs. 45,000 added to December balance.</span>
+            <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i></span>
           </div>
         </section>
 
@@ -241,7 +244,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="font-label text-label-md text-light-on-surface">Amount (PKR) <span class="text-expense">*</span></span>
               <div class="relative flex items-center">
                 <span class="absolute left-3 font-label text-label-md text-light-on-surface-variant">Rs.</span>
-                <input type="number" value="0" aria-invalid="true" class="w-full rounded border border-expense bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md font-medium text-light-on-surface tabular-nums focus:border-expense focus:ring-1 focus:ring-expense focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <input type="number" value="" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md font-medium text-light-on-surface tabular-nums focus:border-expense focus:ring-1 focus:ring-expense focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
               </div>
               <span role="alert" class="font-body text-body-sm text-expense flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>Please enter an amount greater than Rs. 0.</span>
             </label>
@@ -274,7 +277,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Date <span class="text-expense">*</span></span>
-              <input type="date" value="2026-12-18" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <input type="date" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
             </label>
 
             <label class="flex flex-col gap-1.5">

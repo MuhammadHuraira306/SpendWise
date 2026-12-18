@@ -125,6 +125,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
+  <link rel="stylesheet" href="assets/css/enhance.css">
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <main class="min-h-[1024px] flex items-center justify-center p-gutter-lg bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -140,8 +141,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </span>
       </div>
 
-      <div class="w-full h-44 rounded border border-light-outline-variant overflow-hidden bg-light-surface-container-low">
-        <img src="assets/images/image_1.png" alt="Sealed ivory ledger envelope" class="w-full h-full object-cover">
+      <div id="sw-welcome-3d" class="sw-3d-stage w-full h-56" aria-label="Interactive 3D welcome animation">
+        <img src="assets/images/image_1.png" alt="Account created illustration" class="w-full h-full object-cover">
       </div>
 
       <h1 class="font-headline text-headline-md text-light-on-surface mt-1">Account ready</h1>
@@ -171,4 +172,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             .catch(function () {});
         }
       })(); });</script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import { mountSignup3D } from './assets/js/signup-3d.js';
+    const stage = document.getElementById('sw-welcome-3d');
+    if (stage) mountSignup3D(stage, { compact: true, celebration: true });
+  </script>
 </body></html>

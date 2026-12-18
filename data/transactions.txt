@@ -1,0 +1,56 @@
+1|1|Income|95000.00|N/A|01-07-2026|Monthly Salary
+1|2|Income|18000.00|N/A|19-07-2026|UI Design Freelance Project
+1|3|Expense|8500.00|Food|03-07-2026|Imtiaz Monthly Groceries
+1|4|Expense|5200.00|Transportation|05-07-2026|Fuel Refill - PSO Station
+1|5|Expense|6500.00|Education|08-07-2026|Data Structures Reference Books
+1|6|Expense|4200.00|Food|14-07-2026|Dinner at Butt Karahi
+1|7|Expense|7800.00|Shopping|17-07-2026|Summer Shirts & Chinos
+1|8|Expense|3400.00|Entertainment|22-07-2026|Cinema Night & Popcorn
+1|9|Expense|2600.00|Transportation|26-07-2026|Careem & InDrive Rides
+1|10|Expense|3100.00|Food|29-07-2026|Coffee & Bakery Runs
+1|11|Income|95000.00|N/A|01-08-2026|Monthly Salary
+1|12|Income|25000.00|N/A|21-08-2026|Web Landing Page Gig
+1|13|Expense|9200.00|Food|02-08-2026|Al-Fatah Grocery Stockup
+1|14|Expense|5400.00|Transportation|06-08-2026|Bike Service & Fuel
+1|15|Expense|5000.00|Education|10-08-2026|Online C++ Certification Fee
+1|16|Expense|6200.00|Shopping|14-08-2026|Wireless Keyboard & Mouse
+1|17|Expense|4500.00|Entertainment|15-08-2026|Independence Day Outing
+1|18|Expense|4800.00|Food|23-08-2026|Family Biryani & BBQ Dinner
+1|19|Expense|1900.00|Transportation|28-08-2026|Metro Bus Card & Rides
+1|20|Income|95000.00|N/A|01-09-2026|Monthly Salary
+1|21|Income|14000.00|N/A|16-09-2026|Tutoring Stipend
+1|22|Expense|10500.00|Food|03-09-2026|Monthly Kitchen Supplies
+1|23|Expense|12000.00|Education|05-09-2026|Lab Manual & Course Pack
+1|24|Expense|6100.00|Transportation|09-09-2026|Fuel Refill - Shell
+1|25|Expense|9500.00|Shopping|15-09-2026|Running Shoes - Service
+1|26|Expense|3900.00|Entertainment|20-09-2026|Streaming & Gaming Pass
+1|27|Expense|5200.00|Food|24-09-2026|Weekend Cafe Hangout
+1|28|Expense|2800.00|Transportation|29-09-2026|Intercity Bus Ticket
+1|29|Income|95000.00|N/A|01-10-2026|Monthly Salary
+1|30|Expense|46000.00|Education|03-10-2026|University Semester Tuition
+1|31|Expense|11200.00|Food|05-10-2026|Groceries & Meal Prep
+1|32|Expense|22500.00|Shopping|11-10-2026|Winter Jacket & Backpack
+1|33|Expense|7400.00|Transportation|14-10-2026|Fuel & Highway Toll
+1|34|Expense|6800.00|Entertainment|18-10-2026|Concert Tickets with Friends
+1|35|Expense|6900.00|Food|22-10-2026|Restaurant Dinners
+1|36|Expense|5400.00|Shopping|27-10-2026|Desk Lamp & Organizer
+1|37|Income|102000.00|N/A|01-11-2026|Monthly Salary (Revised)
+1|38|Income|22000.00|N/A|20-11-2026|Client Dashboard Freelance
+1|39|Expense|10800.00|Food|02-11-2026|Carrefour Monthly Groceries
+1|40|Expense|5900.00|Transportation|06-11-2026|Fuel Refill & Oil Change
+1|41|Expense|7500.00|Education|10-11-2026|Cloud Computing Workshop
+1|42|Expense|11200.00|Shopping|17-11-2026|Blessed Friday Tech Deals
+1|43|Expense|4800.00|Entertainment|21-11-2026|Cricket Match Outing
+1|44|Expense|5600.00|Food|25-11-2026|Lunch & Chai with Team
+1|45|Expense|2100.00|Transportation|29-11-2026|Ride-Hailing Commutes
+1|46|Income|102000.00|N/A|01-12-2026|Monthly Salary
+1|47|Income|16000.00|N/A|12-12-2026|Year-End Bonus
+1|48|Expense|9600.00|Food|02-12-2026|Metro Cash & Carry Groceries
+1|49|Expense|5800.00|Transportation|04-12-2026|Fuel Refill - Total Parco
+1|50|Expense|9200.00|Education|06-12-2026|Algorithms & AI Textbooks
+1|51|Expense|8800.00|Shopping|09-12-2026|Winter Sweaters & Gloves
+1|52|Expense|5200.00|Entertainment|11-12-2026|Winter Festival & Dinner
+1|53|Expense|5800.00|Food|13-12-2026|Pizza & Sushi Weekend
+1|54|Expense|5400.00|Shopping|15-12-2026|Phone Case & Power Bank
+1|55|Expense|3900.00|Entertainment|16-12-2026|IMAX Movie & Bowling
+1|56|Expense|2800.00|Transportation|17-12-2026|Airport Drop-off Careem

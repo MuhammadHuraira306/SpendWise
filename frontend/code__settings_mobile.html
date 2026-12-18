@@ -127,6 +127,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <style>
     html, body { font-variant-numeric: lining-nums tabular-nums; }
   </style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-background pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -138,10 +141,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     <main class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
       <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex items-center gap-3.5">
-        <span class="w-12 h-12 rounded-full bg-light-primary-container text-light-on-primary-container font-headline text-headline-sm inline-flex items-center justify-center shrink-0">HT</span>
+        <span class="w-12 h-12 rounded-full bg-light-primary-container text-light-on-primary-container font-headline text-headline-sm inline-flex items-center justify-center shrink-0" data-sw-user-field="initials"></span>
         <div>
-          <p class="font-headline text-headline-sm text-light-on-surface">Hamza Tariq</p>
-          <p class="font-body text-body-sm text-light-on-surface-variant">hamza@spendwise.pk</p>
+          <p class="font-headline text-headline-sm text-light-on-surface" data-sw-user-field="name"></p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-sw-user-field="email"></p>
         </div>
       </article>
 
@@ -149,7 +152,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <h2 class="font-headline text-headline-sm text-light-on-surface pb-2 border-b border-light-outline-variant">Preferences</h2>
         <label class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-light-on-surface-variant">Currency</span>
-          <select class="rounded border border-light-outline-variant px-3 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"><option>PKR (Rs.)</option><option>USD ($)</option></select>
+          <select class="rounded border border-light-outline-variant px-3 py-2.5 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"><option value="PKR" selected>PKR — Pakistani Rupee (Rs.)</option></select>
         </label>
         <label class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-light-on-surface-variant">Date Format</span>

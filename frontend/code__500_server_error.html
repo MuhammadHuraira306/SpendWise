@@ -143,10 +143,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         HTTP 500 · REF SW-500-9482B
       </div>
       <div class="flex flex-wrap items-center justify-center gap-3 mt-2 pt-4 border-t border-light-outline-variant w-full">
-        <button type="button" onclick="location.reload()" class="inline-flex items-center gap-2 px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg">
+        <button type="button" onclick="if(document.referrer && document.referrer.startsWith(location.origin) && !document.referrer.includes('500_server_error')){location.href=document.referrer;}else{location.href=window.innerWidth<768?'code__dashboard_mobile.html':'code__dashboard_desktop.html';}" class="inline-flex items-center gap-2 px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Retry</span>
         </button>
-        <a href="code__dashboard_desktop.html" class="inline-flex items-center gap-2 px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
+        <a href="code__dashboard_desktop.html" onclick="event.preventDefault(); location.href=window.innerWidth<768?'code__dashboard_mobile.html':'code__dashboard_desktop.html';" class="inline-flex items-center gap-2 px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">
           <span>Return to Dashboard</span>
         </a>
       </div>

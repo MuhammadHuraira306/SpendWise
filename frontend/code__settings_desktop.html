@@ -128,6 +128,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -147,10 +150,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </nav>
       </div>
       <div class="border-t border-light-outline-variant p-gutter-md flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0" data-sw-user-field="initials"></span>
         <div class="min-w-0 flex-1">
-          <p class="font-label text-label-md text-light-on-surface truncate">Hamza Tariq</p>
-          <p class="font-body text-body-sm text-light-on-surface-variant truncate">hamza@spendwise.pk</p>
+          <p class="font-label text-label-md text-light-on-surface truncate" data-sw-user-field="name"></p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-sw-user-field="email"></p>
         </div>
       </div>
     </aside>
@@ -171,20 +174,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Profile Information -->
         <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex items-center gap-4 pb-4 border-b border-light-outline-variant">
-            <span class="w-14 h-14 rounded-full bg-light-primary-container text-light-on-primary-container font-headline text-headline-md inline-flex items-center justify-center shrink-0">HT</span>
+            <span class="w-14 h-14 rounded-full bg-light-primary-container text-light-on-primary-container font-headline text-headline-md inline-flex items-center justify-center shrink-0" data-sw-user-field="initials"></span>
             <div>
-              <h2 class="font-headline text-headline-md text-light-on-surface">Hamza Tariq</h2>
-              <p class="font-body text-body-sm text-light-on-surface-variant">Personal Account · Member since June 2026</p>
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-sw-user-field="name"></h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Personal Account</p>
             </div>
           </header>
           <form class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md" onsubmit="event.preventDefault();">
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Full Name</span>
-              <input type="text" value="Hamza Tariq" class="rounded border border-light-outline-variant px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <input type="text" value="" class="rounded border border-light-outline-variant px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
             </label>
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Email Address</span>
-              <input type="email" value="hamza@spendwise.pk" class="rounded border border-light-outline-variant px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <input type="email" value="" class="rounded border border-light-outline-variant px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
             </label>
             <div class="md:col-span-2 flex justify-end pt-1">
               <button type="submit" class="px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Save Profile</button>
@@ -200,12 +203,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Display Currency</span>
-              <select class="rounded border border-light-outline-variant px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                <option selected>PKR — Pakistani Rupee (Rs.)</option>
-                <option>USD — US Dollar ($)</option>
-                <option>GBP — British Pound (£)</option>
-                <option>EUR — Euro (€)</option>
-              </select>
+              <select class="rounded border border-light-outline-variant px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"><option value="PKR" selected>PKR — Pakistani Rupee (Rs.)</option></select>
             </label>
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-light-on-surface">Date Format</span>

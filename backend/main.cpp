@@ -43,12 +43,13 @@ int main(int argc, char* argv[]) {
 
     // Block any attempt to access server-side data files
     server.set_pre_routing_handler([](const httplib::Request& req, httplib::Response& res) {
-        std::string p = req.path;
+        std::string p = toLower(req.path);
         if (p.find("..") != std::string::npos ||
             p.rfind("/data", 0) == 0 ||
             p.rfind("/backend", 0) == 0 ||
             p.rfind("/third_party", 0) == 0) {
             res.status = 403;
+            res.set_header("Cache-Control", "no-store");
             res.set_content(R"({"error":"Forbidden"})", "application/json");
             return httplib::Server::HandlerResponse::Handled;
         }
@@ -58,7 +59,17 @@ int main(int argc, char* argv[]) {
     // Global exception handler so malformed inputs never crash the server
     server.set_exception_handler([](const httplib::Request&, httplib::Response& res, std::exception_ptr) {
         res.status = 500;
+        res.set_header("Cache-Control", "no-store");
         res.set_content(R"({"error":"Internal server error."})", "application/json");
+    });
+
+    // Prevent browser/bfcache from storing authenticated HTML pages with sensitive data
+    server.set_post_routing_handler([](const httplib::Request& req, httplib::Response& res) {
+        std::string ct = res.get_header_value("Content-Type");
+        if (ct.find("text/html") != std::string::npos || req.path.rfind("/api/", 0) == 0) {
+            res.set_header("Cache-Control", "no-store, no-cache, must-revalidate, private");
+            res.set_header("Pragma", "no-cache");
+        }
     });
 
     // Register all JSON API routes

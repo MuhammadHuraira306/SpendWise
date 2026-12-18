@@ -125,6 +125,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
+  <link rel="stylesheet" href="assets/css/enhance.css">
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <main class="min-h-[884px] flex flex-col justify-between px-gutter-md py-gutter-xl bg-light-background" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -149,7 +150,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="font-label text-label-md text-light-on-surface">Password</span>
           <div class="relative flex items-center">
             <input id="mob-login-pwd" type="password" placeholder="Enter your password" autocomplete="current-password" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-3.5 pr-10 py-3 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            <button type="button" onclick="const i=document.getElementById(&#39;mob-login-pwd&#39;); i.type=i.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;;" aria-label="Show password" class="absolute right-3 text-light-on-surface-variant"><i data-lucide="eye" class="w-4 h-4"></i></button>
+            <button type="button" aria-label="Show password" class="absolute right-3 text-light-on-surface-variant"><i data-lucide="eye" class="w-4 h-4"></i></button>
           </div>
         </label>
         <div class="flex items-center justify-between text-body-sm">

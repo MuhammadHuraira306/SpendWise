@@ -128,6 +128,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -147,10 +150,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </nav>
       </div>
       <div class="border-t border-light-outline-variant p-gutter-md flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+        <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0" data-sw-user-field="initials"></span>
         <div class="min-w-0 flex-1">
-          <p class="font-label text-label-md text-light-on-surface truncate">Hamza Tariq</p>
-          <p class="font-body text-body-sm text-light-on-surface-variant truncate">hamza@spendwise.pk</p>
+          <p class="font-label text-label-md text-light-on-surface truncate" data-sw-user-field="name"></p>
+          <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-sw-user-field="email"></p>
         </div>
       </div>
     </aside>
@@ -161,175 +164,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <h1 class="font-headline text-headline-lg text-light-on-surface">Analytics &amp; Financial Summary</h1>
           <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Category breakdown, 6-month cash flow comparison, and expense extremes</p>
         </div>
-        <select aria-label="Analytics period" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-label text-label-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-          <option>December 2026</option>
-          <option>Q4 2026 (Oct – Dec)</option>
-          <option>Full Year 2026</option>
-        </select>
+        <select aria-label="Analytics period" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-label text-label-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"><option value="latest">Latest Month</option><option value="last3">Last 3 Months</option><option value="all">All Recorded Time</option></select>
       </header>
 
-      <main class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto flex flex-col gap-gutter-lg">
-        <!-- Editorial Financial Summary Ledger & Extremes -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
-          <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
-            <div class="flex items-center justify-between">
-              <span class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">December 2026 Summary</span>
-              <span class="font-label text-label-sm text-income bg-income-container text-on-income-container px-2.5 py-0.5 rounded">45.4% Savings Rate</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-end">
-              <div>
-                <p class="font-label text-label-md text-light-on-surface-variant">Remaining Balance</p>
-                <p class="font-display text-display-lg text-light-on-surface mt-1 tabular-nums">Rs. 95,250</p>
-              </div>
-              <div class="sm:border-l sm:border-light-outline-variant sm:pl-gutter-md">
-                <p class="font-label text-label-md text-light-on-surface-variant">Total Income</p>
-                <p class="font-display text-headline-md text-income mt-1 tabular-nums">Rs. 210,000</p>
-                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">+6.1% vs Nov</p>
-              </div>
-              <div class="sm:border-l sm:border-light-outline-variant sm:pl-gutter-md">
-                <p class="font-label text-label-md text-light-on-surface-variant">Total Expenses</p>
-                <p class="font-display text-headline-md text-expense mt-1 tabular-nums">Rs. 114,750</p>
-                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">-2.8% vs Nov</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-5 bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-4">
-            <span class="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">Single-Transaction Extremes</span>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-3.5 flex flex-col gap-1">
-                <div class="flex items-center justify-between">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Highest Expense</span>
-                  <span class="w-2 h-2 rounded-full bg-expense"></span>
-                </div>
-                <p class="font-display text-headline-md text-expense tabular-nums mt-0.5">Rs. 11,950</p>
-                <p class="font-body text-body-sm text-light-on-surface truncate">Winter Jacket · Shopping</p>
-                <p class="font-mono text-mono-sm text-light-on-surface-variant">TXN-2046</p>
-              </div>
-              <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-3.5 flex flex-col gap-1">
-                <div class="flex items-center justify-between">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Lowest Expense</span>
-                  <span class="w-2 h-2 rounded-full bg-cat-food"></span>
-                </div>
-                <p class="font-display text-headline-md text-light-on-surface tabular-nums mt-0.5">Rs. 450</p>
-                <p class="font-body text-body-sm text-light-on-surface truncate">Chai &amp; Snacks · Food</p>
-                <p class="font-mono text-mono-sm text-light-on-surface-variant">TXN-2039</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Monthly Financial Comparison Bar Chart + Category Breakdown -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-          <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
-              <div>
-                <h2 class="font-headline text-headline-md text-light-on-surface">Monthly Financial Comparison</h2>
-                <p class="font-body text-body-sm text-light-on-surface-variant">Income vs expenses from July to December 2026</p>
-              </div>
-              <div class="flex items-center gap-4 font-label text-label-sm text-light-on-surface-variant">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-income"></span>Income</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses</span>
-              </div>
-            </header>
-
-            <svg viewBox="0 0 560 240" class="w-full h-auto" role="img" aria-label="Grouped bar chart comparing monthly income and expenses">
-              <g stroke="#E4E0D6" stroke-width="1" stroke-dasharray="3 3">
-                <line x1="48" y1="24" x2="540" y2="24"></line>
-                <line x1="48" y1="70" x2="540" y2="70"></line>
-                <line x1="48" y1="116" x2="540" y2="116"></line>
-                <line x1="48" y1="162" x2="540" y2="162"></line>
-                <line x1="48" y1="208" x2="540" y2="208"></line>
-              </g>
-              <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="end">
-                <text x="42" y="28">240k</text>
-                <text x="42" y="74">180k</text>
-                <text x="42" y="120">120k</text>
-                <text x="42" y="166">60k</text>
-                <text x="42" y="212">0</text>
-              </g>
-              <!-- Jul -->
-              <rect x="66" y="70" width="22" height="138" rx="2" fill="#15803D"></rect>
-              <rect x="92" y="131" width="22" height="77" rx="2" fill="#C23B38"></rect>
-              <!-- Aug -->
-              <rect x="148" y="66" width="22" height="142" rx="2" fill="#15803D"></rect>
-              <rect x="174" y="123" width="22" height="85" rx="2" fill="#C23B38"></rect>
-              <!-- Sep -->
-              <rect x="230" y="60" width="22" height="148" rx="2" fill="#15803D"></rect>
-              <rect x="256" y="135" width="22" height="73" rx="2" fill="#C23B38"></rect>
-              <!-- Oct -->
-              <rect x="312" y="64" width="22" height="144" rx="2" fill="#15803D"></rect>
-              <rect x="338" y="119" width="22" height="89" rx="2" fill="#C23B38"></rect>
-              <!-- Nov -->
-              <rect x="394" y="59" width="22" height="149" rx="2" fill="#15803D"></rect>
-              <rect x="420" y="116" width="22" height="92" rx="2" fill="#C23B38"></rect>
-              <!-- Dec -->
-              <rect x="476" y="47" width="22" height="161" rx="2" fill="#15803D"></rect>
-              <rect x="502" y="120" width="22" height="88" rx="2" fill="#C23B38"></rect>
-              <!-- 6M Avg Expense Reference Line -->
-              <line x1="48" y1="124" x2="540" y2="124" stroke="#B45309" stroke-width="1.25" stroke-dasharray="4 3"></line>
-              <text x="538" y="119" fill="#78350F" font-family="DM Sans, sans-serif" font-size="10" font-weight="500" text-anchor="end">Avg Exp: 112k</text>
-              <!-- Dec Callout Labels -->
-              <text x="487" y="41" fill="#15803D" font-family="DM Sans, sans-serif" font-size="10" font-weight="600" text-anchor="middle">210k</text>
-              <text x="513" y="114" fill="#C23B38" font-family="DM Sans, sans-serif" font-size="10" font-weight="600" text-anchor="middle">115k</text>
-              <g fill="#5C605B" font-family="DM Sans, sans-serif" font-size="11" text-anchor="middle">
-                <text x="90" y="228">Jul</text>
-                <text x="172" y="228">Aug</text>
-                <text x="254" y="228">Sep</text>
-                <text x="336" y="228">Oct</text>
-                <text x="418" y="228">Nov</text>
-                <text x="500" y="228" fill="#171816" font-weight="600">Dec</text>
-              </g>
-            </svg>
-          </article>
-
-          <!-- Category-wise Expense Breakdown -->
-          <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <header class="pb-3 border-b border-light-outline-variant">
-              <h2 class="font-headline text-headline-md text-light-on-surface">Category Breakdown</h2>
-              <p class="font-body text-body-sm text-light-on-surface-variant">Share of total December expenses (Rs. 114,750)</p>
-            </header>
-
-            <div class="flex flex-col gap-4">
-              <div class="flex flex-col gap-1.5">
-                <div class="flex items-center justify-between font-body text-body-md">
-                  <span class="font-medium text-light-on-surface flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cat-food"></span>Food</span>
-                  <span class="tabular-nums text-light-on-surface font-medium">Rs. 34,200 <span class="text-light-on-surface-variant font-normal">(29.8%)</span></span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full bg-cat-food rounded-full" style="width: 29.8%"></div></div>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <div class="flex items-center justify-between font-body text-body-md">
-                  <span class="font-medium text-light-on-surface flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cat-education"></span>Education</span>
-                  <span class="tabular-nums text-light-on-surface font-medium">Rs. 24,000 <span class="text-light-on-surface-variant font-normal">(20.9%)</span></span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full bg-cat-education rounded-full" style="width: 20.9%"></div></div>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <div class="flex items-center justify-between font-body text-body-md">
-                  <span class="font-medium text-light-on-surface flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cat-shopping"></span>Shopping</span>
-                  <span class="tabular-nums text-light-on-surface font-medium">Rs. 23,450 <span class="text-light-on-surface-variant font-normal">(20.4%)</span></span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full bg-cat-shopping rounded-full" style="width: 20.4%"></div></div>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <div class="flex items-center justify-between font-body text-body-md">
-                  <span class="font-medium text-light-on-surface flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cat-transport"></span>Transportation</span>
-                  <span class="tabular-nums text-light-on-surface font-medium">Rs. 18,500 <span class="text-light-on-surface-variant font-normal">(16.1%)</span></span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full bg-cat-transport rounded-full" style="width: 16.1%"></div></div>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <div class="flex items-center justify-between font-body text-body-md">
-                  <span class="font-medium text-light-on-surface flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cat-entertainment"></span>Entertainment</span>
-                  <span class="tabular-nums text-light-on-surface font-medium">Rs. 14,600 <span class="text-light-on-surface-variant font-normal">(12.8%)</span></span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full bg-cat-entertainment rounded-full" style="width: 12.8%"></div></div>
-              </div>
-            </div>
-          </article>
-        </section>
-      </main>
+      <main class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto flex flex-col gap-gutter-lg"><div class="py-24 flex flex-col items-center justify-center gap-3 text-light-on-surface-variant"><div class="sw-inline-spinner"></div><p class="font-body text-body-sm">Loading your account data…</p></div></main>
     </div>
   </div>
   <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
@@ -340,5 +178,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="assets/js/format.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/auth.js"></script>
-  <script src="assets/js/pages/analytics.js"></script>
+    <script src="assets/js/charts.js"></script>
+<script src="assets/js/pages/analytics.js"></script>
 </body></html>

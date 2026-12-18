@@ -128,6 +128,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html, body { font-variant-numeric: lining-nums tabular-nums; }
     [hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="assets/css/enhance.css?v=2">
+  <script>document.documentElement.classList.add("sw-booting");</script>
+  <style id="sw-boot-style">@keyframes swSpin{to{transform:rotate(360deg)}}html.sw-booting main>*{display:none!important}html.sw-booting aside>div:last-child,html.sw-booting [data-sw-user-field],html.sw-booting [data-sw-period-pill]{visibility:hidden!important}html.sw-booting main::before{content:"";display:block;width:34px;height:34px;margin:88px auto 12px;border-radius:999px;border:3px solid #E4E0D6;border-top-color:#005A52;animation:swSpin .75s linear infinite}html.sw-booting main::after{content:"Loading your account data…";display:block;text-align:center;font-family:"DM Sans",sans-serif;font-size:13.5px;color:#5C605B;margin-bottom:88px}</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -171,10 +174,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <div class="border-t border-light-outline-variant p-gutter-md flex flex-col gap-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">HT</span>
+          <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0" data-sw-user-field="initials"></span>
           <div class="min-w-0 flex-1">
-            <p class="font-label text-label-md text-light-on-surface truncate">Hamza Tariq</p>
-            <p class="font-body text-body-sm text-light-on-surface-variant truncate">hamza@spendwise.pk</p>
+            <p class="font-label text-label-md text-light-on-surface truncate" data-sw-user-field="name"></p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-sw-user-field="email"></p>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -209,290 +212,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </header>
 
-      <main class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto flex flex-col gap-gutter-lg">
-        <!-- Interactive State Switcher -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
-          <span class="font-label text-label-sm text-light-on-surface-variant">Interactive view states:</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="setTxnView(&#39;table&#39;)" class="px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm">All Records (7)</button>
-            <button type="button" onclick="setTxnView(&#39;no-results&#39;)" class="px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">No Search Results</button>
-            <button type="button" onclick="setTxnView(&#39;empty&#39;)" class="px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">Empty State</button>
-            <button type="button" onclick="openModal(&#39;edit-modal&#39;)" class="px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">Edit Dialog</button>
-            <button type="button" onclick="openModal(&#39;delete-modal&#39;)" class="px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant text-expense font-label text-label-sm hover:bg-expense-container">Delete Dialog</button>
-          </div>
-        </div>
-
-        <!-- Search & Filter Controls -->
-        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <label class="md:col-span-4 flex flex-col gap-1">
-            <span class="font-label text-label-sm text-light-on-surface-variant">Search</span>
-            <div class="relative flex items-center">
-              <i data-lucide="search" class="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true"></i>
-              <input type="search" placeholder="Search description or ID..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-9 pr-3 py-2 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            </div>
-          </label>
-          <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-label text-label-sm text-light-on-surface-variant">Type</span>
-            <select class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-              <option>All Types</option>
-              <option>Income</option>
-              <option>Expense</option>
-            </select>
-          </label>
-          <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-label text-label-sm text-light-on-surface-variant">Category</span>
-            <select class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-              <option>All Categories</option>
-              <option>Food</option>
-              <option>Transportation</option>
-              <option>Education</option>
-              <option>Shopping</option>
-              <option>Entertainment</option>
-            </select>
-          </label>
-          <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-label text-label-sm text-light-on-surface-variant">Date Range</span>
-            <select class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-              <option>December 2026</option>
-              <option>November 2026</option>
-              <option>Last 90 days</option>
-            </select>
-          </label>
-          <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-label text-label-sm text-light-on-surface-variant">Sort By</span>
-            <select class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-              <option>Newest first</option>
-              <option>Oldest first</option>
-              <option>Highest amount</option>
-              <option>Lowest amount</option>
-            </select>
-          </label>
-        </section>
-
-        <!-- Transaction Ledger Table -->
-        <section id="txn-table-view" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
-          <div class="px-gutter-md py-3 bg-light-surface-container-low border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
-            <span class="font-label text-label-md text-light-on-surface">December 2026 Ledger</span>
-            <div class="flex items-center gap-5 font-body text-body-sm tabular-nums">
-              <span class="text-on-income-container">Inflow: <strong class="font-semibold">+ Rs. 210,000</strong></span>
-              <span class="text-expense">Outflow: <strong class="font-semibold">- Rs. 35,900</strong></span>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="border-b border-light-outline-variant">
-                <tr>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">ID</th>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Description</th>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Type</th>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Category</th>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Date</th>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Amount</th>
-                  <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-light-outline-variant font-body text-body-md">
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2048</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">Imtiaz Super Market Groceries</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Expense</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">Food</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 17, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-expense tabular-nums">- Rs. 6,450</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2048" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2048" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2047</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">Freelance UI Design Milestone</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">Income</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">—</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 15, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-income tabular-nums">+ Rs. 25,000</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2047" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2047" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2046</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">University Semester Textbooks</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Expense</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">Education</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 13, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-expense tabular-nums">- Rs. 8,200</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2046" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2046" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2045</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">Winter Jacket — Khaadi</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Expense</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">Shopping</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 12, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-expense tabular-nums">- Rs. 11,950</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2045" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2045" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2044</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">Fuel Refill — PSO Station</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Expense</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">Transportation</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 11, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-expense tabular-nums">- Rs. 4,500</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2044" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2044" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2043</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">Cinema Tickets &amp; Dinner</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-expense-container text-on-expense-container font-label text-label-sm">Expense</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">Entertainment</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 08, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-expense tabular-nums">- Rs. 4,800</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2043" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2043" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-                <tr class="hover:bg-light-surface-container-low">
-                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-light-on-surface-variant">TXN-2042</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface">Monthly Salary Deposit</td>
-                  <td class="px-gutter-md py-3.5"><span class="px-2 py-0.5 rounded bg-income-container text-on-income-container font-label text-label-sm">Income</span></td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant">—</td>
-                  <td class="px-gutter-md py-3.5 text-light-on-surface-variant tabular-nums">Dec 01, 2026</td>
-                  <td class="px-gutter-md py-3.5 text-right font-medium text-income tabular-nums">+ Rs. 185,000</td>
-                  <td class="px-gutter-md py-3.5 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openModal(&#39;edit-modal&#39;)" aria-label="Edit transaction TXN-2042" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                      <button type="button" onclick="openModal(&#39;delete-modal&#39;)" aria-label="Delete transaction TXN-2042" class="p-1.5 rounded text-light-on-surface-variant hover:bg-expense-container hover:text-on-expense-container"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="px-gutter-md py-3 border-t border-light-outline-variant flex items-center justify-between font-body text-body-sm text-light-on-surface-variant">
-            <span>Showing 1–7 of 7 transactions in December 2026</span>
-            <div class="flex items-center gap-2">
-              <button type="button" disabled class="px-3 py-1 rounded border border-light-outline-variant opacity-50 cursor-not-allowed">Previous</button>
-              <button type="button" disabled class="px-3 py-1 rounded border border-light-outline-variant opacity-50 cursor-not-allowed">Next</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Search With No Results State -->
-        <section id="txn-no-results" hidden class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-12 text-center flex flex-col items-center gap-3">
-          <span class="w-12 h-12 rounded-full bg-light-surface-container-low text-light-on-surface-variant inline-flex items-center justify-center">
-            <i data-lucide="search-x" class="w-6 h-6" aria-hidden="true"></i>
-          </span>
-          <h2 class="font-headline text-headline-sm text-light-on-surface">No matching transactions found</h2>
-          <p class="font-body text-body-md text-light-on-surface-variant max-w-md">Try adjusting your search keywords, clearing category filters, or selecting a wider date range.</p>
-          <button type="button" onclick="setTxnView(&#39;table&#39;)" class="mt-2 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">Clear Filters</button>
-        </section>
-
-        <!-- Empty Transactions State -->
-        <section id="txn-empty" hidden class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-12 text-center flex flex-col items-center gap-3">
-          <div class="w-56 h-36 rounded border border-light-outline-variant overflow-hidden bg-light-surface-container-low mb-1">
-            <img src="assets/images/image_1.png" alt="Empty linen financial journal" class="w-full h-full object-cover">
-          </div>
-          <h2 class="font-headline text-headline-sm text-light-on-surface">No transactions recorded yet</h2>
-          <p class="font-body text-body-md text-light-on-surface-variant max-w-md">Start tracking your finances by recording your first income or expense entry.</p>
-          <div class="mt-2 flex items-center gap-3">
-            <a href="code__add_income_expense_desktop.html" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-income hover:bg-income-container font-label text-label-lg">Add Income</a>
-            <a href="code__add_income_expense_desktop.html" class="px-gutter-md py-2 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg">Add Expense</a>
-          </div>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <!-- Edit Transaction Modal -->
-  <div id="edit-modal" hidden class="fixed inset-0 z-50 bg-light-scrim/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
-    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-lg w-full max-w-md p-gutter-lg flex flex-col gap-gutter-md">
-      <header class="flex items-center justify-between">
-        <h2 id="edit-modal-title" class="font-headline text-headline-sm text-light-on-surface">Edit Transaction · <span class="font-mono text-mono-sm text-light-on-surface-variant">TXN-2048</span></h2>
-        <button type="button" onclick="closeModal(&#39;edit-modal&#39;)" aria-label="Close edit dialog" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </header>
-      <form class="flex flex-col gap-3.5" onsubmit="event.preventDefault(); closeModal(&#39;edit-modal&#39;);">
-        <label class="flex flex-col gap-1">
-          <span class="font-label text-label-md text-light-on-surface">Amount (PKR)</span>
-          <input type="number" value="6450" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-        </label>
-        <label class="flex flex-col gap-1">
-          <span class="font-label text-label-md text-light-on-surface">Category</span>
-          <select class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-            <option selected>Food</option>
-            <option>Transportation</option>
-            <option>Education</option>
-            <option>Shopping</option>
-            <option>Entertainment</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1">
-          <span class="font-label text-label-md text-light-on-surface">Date</span>
-          <input type="date" value="2026-12-17" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-        </label>
-        <label class="flex flex-col gap-1">
-          <span class="font-label text-label-md text-light-on-surface">Description</span>
-          <input type="text" value="Imtiaz Super Market Groceries" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-        </label>
-        <div class="pt-2 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeModal(&#39;edit-modal&#39;)" class="px-gutter-md py-2 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">Cancel</button>
-          <button type="submit" class="px-gutter-md py-2 rounded bg-light-primary text-light-on-primary hover:opacity-90 font-label text-label-lg">Save Changes</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Delete Confirmation Modal -->
-  <div id="delete-modal" hidden class="fixed inset-0 z-50 bg-light-scrim/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
-    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-lg w-full max-w-md p-gutter-lg flex flex-col gap-gutter-md">
-      <div class="flex items-start gap-3">
-        <span class="w-10 h-10 rounded-full bg-expense-container text-on-expense-container inline-flex items-center justify-center shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5" aria-hidden="true"></i>
-        </span>
-        <div>
-          <h2 id="delete-modal-title" class="font-headline text-headline-sm text-light-on-surface">Delete transaction?</h2>
-          <p class="font-body text-body-md text-light-on-surface-variant mt-1">Are you sure you want to delete <strong>Imtiaz Super Market Groceries (-Rs. 6,450)</strong>? This action cannot be undone.</p>
-        </div>
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal(&#39;delete-modal&#39;)" class="px-gutter-md py-2 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg">Cancel</button>
-        <button type="button" onclick="closeModal(&#39;delete-modal&#39;)" class="px-gutter-md py-2 rounded bg-expense text-on-expense hover:opacity-90 font-label text-label-lg">Delete Transaction</button>
-      </div>
+      <main class="p-gutter-md md:p-gutter-xl max-w-[1240px] w-full mx-auto flex flex-col gap-gutter-lg"><div class="py-24 flex flex-col items-center justify-center gap-3 text-light-on-surface-variant"><div class="sw-inline-spinner"></div><p class="font-body text-body-sm">Loading your account data…</p></div></main>
     </div>
   </div>
 
   <script>
-    function setTxnView(mode) {
-      document.getElementById('txn-table-view').hidden = mode !== 'table';
-      document.getElementById('txn-no-results').hidden = mode !== 'no-results';
-      document.getElementById('txn-empty').hidden = mode !== 'empty';
-    }
-    function openModal(id) { document.getElementById(id).hidden = false; }
-    function closeModal(id) { document.getElementById(id).hidden = true; }
     document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
   </script>
 
