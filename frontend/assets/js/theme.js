@@ -37,7 +37,10 @@
   if (window.matchMedia) {
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
     var onMqChange = function () {
-      if (getSavedTheme() === 'system') applyTheme('system');
+      if (getSavedTheme() === 'system') {
+        var isDark = applyTheme('system');
+        window.dispatchEvent(new CustomEvent('sw-theme-change', { detail: { theme: 'system', isDark: isDark } }));
+      }
     };
     if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMqChange);
     else if (typeof mq.addListener === 'function') mq.addListener(onMqChange);

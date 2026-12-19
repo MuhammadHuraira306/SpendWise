@@ -1,30 +1,5 @@
 (function () {
-  function syncThemeButtons() {
-    const current = window.SW_THEME ? window.SW_THEME.get() : 'system';
-    document.querySelectorAll('[data-sw-theme-opt]').forEach(function (btn) {
-      const mode = btn.getAttribute('data-sw-theme-opt');
-      const active = mode === current;
-      btn.setAttribute('aria-checked', active ? 'true' : 'false');
-      if (active) {
-        btn.classList.add('border-light-primary', 'bg-light-primary-container', 'text-light-on-primary-container', 'font-semibold');
-        btn.classList.remove('border-light-outline-variant', 'bg-light-surface-container-low', 'text-light-on-surface');
-      } else {
-        btn.classList.remove('border-light-primary', 'bg-light-primary-container', 'text-light-on-primary-container', 'font-semibold');
-        btn.classList.add('border-light-outline-variant', 'bg-light-surface-container-low', 'text-light-on-surface');
-      }
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', async function () {
-    // Wire Appearance switcher immediately so theme toggles work right away
-    document.querySelectorAll('[data-sw-theme-opt]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (window.SW_THEME) window.SW_THEME.set(btn.getAttribute('data-sw-theme-opt'));
-        syncThemeButtons();
-      });
-    });
-    syncThemeButtons();
-    window.addEventListener('sw-theme-change', syncThemeButtons);
 
     const user = await window.SW_AUTH.requireSession();
     if (!user) return;

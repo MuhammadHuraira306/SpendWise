@@ -746,10 +746,80 @@
     });
   }
 
+  function syncThemeToggleButton(btn) {
+    if (!btn) return;
+    const isDark = window.SW_THEME
+      ? window.SW_THEME.isDark()
+      : document.documentElement.classList.contains('dark');
+    const nextLabel = isDark ? 'Light' : 'Dark';
+    const aria = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.setAttribute('aria-label', aria);
+    btn.setAttribute('title', aria);
+    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    btn.innerHTML =
+      '<i data-lucide="' + (isDark ? 'sun' : 'moon') + '" class="w-4 h-4 shrink-0" aria-hidden="true"></i>' +
+      '<span class="sw-theme-toggle-label">' + nextLabel + '</span>';
+    refreshIcons();
+  }
+
+  function mountThemeToggle() {
+    if (document.getElementById('sw-theme-toggle')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'sw-theme-toggle';
+    btn.type = 'button';
+    btn.className = 'sw-theme-toggle';
+    syncThemeToggleButton(btn);
+
+    btn.addEventListener('click', function () {
+      const currentlyDark = window.SW_THEME
+        ? window.SW_THEME.isDark()
+        : document.documentElement.classList.contains('dark');
+      const next = currentlyDark ? 'light' : 'dark';
+      if (window.SW_THEME) {
+        window.SW_THEME.set(next);
+      } else {
+        document.documentElement.classList.toggle('dark', next === 'dark');
+        document.documentElement.dataset.swTheme = next;
+        document.documentElement.style.colorScheme = next;
+        try { window.localStorage.setItem('sw_theme', next); } catch (_) {}
+      }
+      syncThemeToggleButton(btn);
+    });
+    window.addEventListener('sw-theme-change', function () { syncThemeToggleButton(btn); });
+
+    const mobileHeader = document.querySelector('.sw-mobile-shell > header');
+    const desktopHeader = document.querySelector('aside + div > header');
+    const header = mobileHeader || desktopHeader;
+
+    if (header) {
+      const last = header.lastElementChild;
+      // Replace empty spacer <span class="w-10"></span> on centered mobile sub-page headers
+      if (mobileHeader && last && last.tagName === 'SPAN' && last.children.length === 0 && !(last.textContent || '').trim()) {
+        last.replaceWith(btn);
+      } else if (header.children.length >= 2 && last && last.tagName === 'DIV') {
+        last.insertBefore(btn, last.firstChild);
+      } else if (header.children.length >= 2 && last) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-2 shrink-0';
+        header.insertBefore(wrap, last);
+        wrap.appendChild(btn);
+        wrap.appendChild(last);
+      } else {
+        header.appendChild(btn);
+      }
+    } else {
+      btn.classList.add('sw-theme-toggle-floating');
+      document.body.appendChild(btn);
+    }
+    refreshIcons();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     enforceHiddenModals();
     hydrateBrandLogo();
     setupFixedCollapsibleSidebar();
+    mountThemeToggle();
     wireLogoutLinks();
     setupKeyboardShortcuts();
     setupMobileFab();
@@ -779,6 +849,7 @@
     refreshIcons,
     hydrateBrandLogo,
     setupFixedCollapsibleSidebar,
+    mountThemeToggle,
     toggleSidebar: function () {
       applySidebarState(!document.body.classList.contains('sw-sidebar-collapsed'));
     },

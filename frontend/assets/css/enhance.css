@@ -111,6 +111,60 @@ main {
   top: 12px;
 }
 
+/* Global Dark / Light mode toggle button (injected into every page header or top-right) */
+.sw-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--sw-c-outline-variant));
+  background: rgb(var(--sw-c-surface-lowest));
+  color: rgb(var(--sw-c-on-surface));
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sw-theme-toggle:hover {
+  background: rgb(var(--sw-c-primary-container));
+  border-color: rgb(var(--sw-c-primary));
+  color: rgb(var(--sw-c-on-primary-container));
+}
+
+.sw-theme-toggle:focus-visible {
+  outline: 2px solid rgb(var(--sw-c-primary));
+  outline-offset: 2px;
+}
+
+.sw-theme-toggle-floating {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 45;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 767px) {
+  .sw-theme-toggle {
+    width: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 999px;
+  }
+  .sw-theme-toggle-label {
+    display: none;
+  }
+}
+
 /* Screen-reader only utility */
 .sw-sr-only {
   position: absolute;
