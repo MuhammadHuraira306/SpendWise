@@ -48,7 +48,12 @@
 
     // Tap / click support for touch devices & keyboard/mouse users
     document.addEventListener('click', function (e) {
-      const hit = e.target && e.target.closest ? e.target.closest('[data-sw-tip]') : null;
+      const target = e.target;
+      if (target && target.closest && target.closest('button, a, input, select, textarea, label, summary')) {
+        hideTip();
+        return;
+      }
+      const hit = target && target.closest ? target.closest('[data-sw-tip]') : null;
       if (!hit) {
         hideTip();
         return;

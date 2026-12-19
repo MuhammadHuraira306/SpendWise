@@ -375,8 +375,13 @@
       '</div>';
   }
 
+  let closeActiveSwipeRow = null;
+  window.addEventListener('scroll', function () {
+    if (typeof closeActiveSwipeRow === 'function') closeActiveSwipeRow(false);
+  }, { passive: true });
+
   function wireMobileSwipeRows(root) {
-    let activeCloser = null;
+    closeActiveSwipeRow = null;
     root.querySelectorAll('.sw-swipe-wrap').forEach(function (wrap) {
       const content = wrap.querySelector('.sw-swipe-content');
       if (!content) return;
@@ -385,22 +390,33 @@
       let dx = 0;
       let lockedAxis = null; // 'x' | 'y' | null
       let open = false;
+      let ignoringTouch = false;
 
+      const actions = wrap.querySelector('.sw-swipe-actions');
       function setOpen(nextOpen) {
         open = nextOpen;
         wrap.classList.toggle('is-swipe-open', open);
         wrap.classList.toggle('is-swipe-active', open);
         content.style.transform = open ? 'translateX(-128px)' : 'translateX(0px)';
+        if (actions) {
+          actions.setAttribute('aria-hidden', open ? 'false' : 'true');
+          actions.querySelectorAll('button').forEach(function (btn) {
+            btn.setAttribute('tabindex', open ? '0' : '-1');
+          });
+        }
         if (open) {
-          if (activeCloser && activeCloser !== setOpen) activeCloser(false);
-          activeCloser = setOpen;
-        } else if (activeCloser === setOpen) {
-          activeCloser = null;
+          if (closeActiveSwipeRow && closeActiveSwipeRow !== setOpen) closeActiveSwipeRow(false);
+          closeActiveSwipeRow = setOpen;
+        } else if (closeActiveSwipeRow === setOpen) {
+          closeActiveSwipeRow = null;
         }
       }
 
       content.addEventListener('touchstart', function (e) {
         if (!e.touches || e.touches.length !== 1) return;
+        const target = e.target;
+        ignoringTouch = !!(target && target.closest && target.closest('button, a, input, select, textarea'));
+        if (ignoringTouch) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         dx = 0;
@@ -408,7 +424,7 @@
       }, { passive: true });
 
       content.addEventListener('touchmove', function (e) {
-        if (!e.touches || e.touches.length !== 1) return;
+        if (ignoringTouch || !e.touches || e.touches.length !== 1) return;
         const moveX = e.touches[0].clientX - startX;
         const moveY = e.touches[0].clientY - startY;
         if (!lockedAxis) {
@@ -424,20 +440,22 @@
       }, { passive: true });
 
       function finishTouch() {
-        if (lockedAxis === 'x') {
+        if (!ignoringTouch && lockedAxis === 'x') {
           if (dx < -48) setOpen(true);
           else if (dx > 36) setOpen(false);
           else setOpen(open);
         }
         dx = 0;
         lockedAxis = null;
+        ignoringTouch = false;
       }
 
       content.addEventListener('touchend', finishTouch, { passive: true });
       content.addEventListener('touchcancel', function () {
-        setOpen(open);
+        if (!ignoringTouch) setOpen(open);
         dx = 0;
         lockedAxis = null;
+        ignoringTouch = false;
       }, { passive: true });
     });
   }

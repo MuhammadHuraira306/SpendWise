@@ -465,7 +465,12 @@
     activeModalCleanup = modal._swCleanup;
 
     const first = getFocusables()[0];
-    if (first) setTimeout(function () { if (!modal.hidden) first.focus(); }, 20);
+    if (first && !isMobile()) {
+      setTimeout(function () { if (!modal.hidden) first.focus(); }, 20);
+    } else {
+      const closeBtn = modal.querySelector('button[aria-label*="Close"], button[id*="close"], button[id*="cancel"]');
+      if (closeBtn) setTimeout(function () { if (!modal.hidden) closeBtn.focus({ preventScroll: true }); }, 20);
+    }
   }
 
   function closeModal(modal, onClose) {
@@ -474,6 +479,7 @@
     modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('sw-modal-open');
+    document.body.style.overflow = '';
     if (typeof modal._swCleanup === 'function') {
       modal._swCleanup();
       modal._swCleanup = null;
@@ -485,13 +491,17 @@
       modal.remove();
     }
     if (prev && typeof prev.focus === 'function' && document.body.contains(prev)) {
-      prev.focus();
+      try { prev.focus({ preventScroll: true }); } catch (_) {}
     }
     if (typeof onClose === 'function') onClose();
   }
 
   function enforceHiddenModals() {
     document.body.classList.remove('sw-modal-open');
+    document.body.style.overflow = '';
+    document.querySelectorAll('.sw-is-refreshing').forEach(function (el) {
+      el.classList.remove('sw-is-refreshing');
+    });
     document.querySelectorAll('.sw-sheet-backdrop[hidden], #sw-edit-modal[hidden], #sw-del-modal[hidden], #sw-budget-modal[hidden], #delete-acct-modal[hidden]').forEach(function (el) {
       el.style.display = 'none';
       el.setAttribute('aria-hidden', 'true');
@@ -613,19 +623,10 @@
     });
   }
 
-  /* Floating Action Button on Mobile Authenticated Pages */
+  /* Floating Action Button disabled on mobile because headers already provide + Add / + Record without overlapping cards/buttons */
   function setupMobileFab() {
-    const path = (window.location.pathname || '').toLowerCase();
-    const show = path.includes('dashboard_mobile') || path.includes('transactions_mobile') || path.includes('budgets_mobile') || path.includes('analytics_mobile') || path.includes('spending_predictions_mobile');
-    if (!show || document.getElementById('sw-mobile-fab')) return;
-    const fab = document.createElement('a');
-    fab.id = 'sw-mobile-fab';
-    fab.href = 'code__add_income_expense_mobile.html';
-    fab.className = 'sw-fab';
-    fab.setAttribute('aria-label', 'Add new transaction');
-    fab.innerHTML = '<i data-lucide="plus" class="w-6 h-6"></i>';
-    document.body.appendChild(fab);
-    refreshIcons();
+    const existing = document.getElementById('sw-mobile-fab');
+    if (existing) existing.remove();
   }
 
   function wireLogoutLinks() {
@@ -705,6 +706,8 @@
     setupKeyboardShortcuts();
     setupMobileFab();
     refreshIcons();
+    // Safety fallback so a page can never stay hidden behind sw-booting
+    setTimeout(markReady, 1500);
   });
   window.addEventListener('pageshow', enforceHiddenModals);
 

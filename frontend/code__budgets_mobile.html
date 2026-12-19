@@ -1,24 +1,29 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>document.documentElement.classList.add("sw-booting");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>document.documentElement.classList.add("sw-booting");setTimeout(function(){document.documentElement.classList.remove("sw-booting");},2000);</script>
   <title>Budgets - SpendWise</title>
-  <script src="assets/js/icons.js?v=5" defer></script>
+  <script src="assets/js/icons.js?v=7" defer></script>
   <style>html, body { font-variant-numeric: lining-nums tabular-nums; }</style>
   <script>(function(){try{var p=localStorage.getItem("sw_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");document.documentElement.dataset.swTheme=p;document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();</script>
-  <link rel="stylesheet" href="assets/css/app.css?v=5">
-  <link rel="stylesheet" href="assets/css/enhance.css?v=5">
-  <script src="assets/js/theme.js?v=5"></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=7">
+  <link rel="stylesheet" href="assets/css/enhance.css?v=7">
+  <script src="assets/js/theme.js?v=7"></script>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <a href="#main-content" class="sw-skip-link">Skip to main content</a>
   <div class="sw-mobile-shell sw-mobile-shell--with-nav bg-light-background">
-    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
-        <span class="font-headline text-headline-sm text-light-on-surface">Budgets</span>
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+        <span class="font-headline text-headline-sm text-light-on-surface truncate">Budgets</span>
       </div>
-      <span class="font-label text-label-sm text-light-on-surface-variant" data-sw-period-pill="1"></span>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="font-label text-label-sm text-light-on-surface-variant" data-sw-period-pill="1"></span>
+        <a href="code__add_income_expense_mobile.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Add</span>
+        </a>
+      </div>
     </header>
 
     <main id="main-content" tabindex="-1" class="px-gutter-md py-gutter-md flex flex-col gap-gutter-md"></main>
@@ -35,10 +40,10 @@
 
 
 
-  <script src="assets/js/api.js?v=5" defer></script>
-  <script src="assets/js/format.js?v=5" defer></script>
-  <script src="assets/js/ui.js?v=5" defer></script>
-  <script src="assets/js/auth.js?v=5" defer></script>
-    <script src="assets/js/charts.js?v=5" defer></script>
-<script src="assets/js/pages/budgets.js?v=5" defer></script>
+  <script src="assets/js/api.js?v=7" defer></script>
+  <script src="assets/js/format.js?v=7" defer></script>
+  <script src="assets/js/ui.js?v=7" defer></script>
+  <script src="assets/js/auth.js?v=7" defer></script>
+    <script src="assets/js/charts.js?v=7" defer></script>
+<script src="assets/js/pages/budgets.js?v=7" defer></script>
 </body></html>

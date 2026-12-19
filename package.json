@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "sh -c 'make && exec ./spendwise'",
     "build": "make",
-    "start": "sh -c 'make && exec ./spendwise'",
+    "start": "sh -c 'if [ -x ./spendwise ]; then exec ./spendwise; fi; make && exec ./spendwise'",
     "lint": "sh -c 'for f in frontend/assets/js/*.js frontend/assets/js/pages/*.js; do node --check \"$f\" || exit 1; done'"
   }
 }

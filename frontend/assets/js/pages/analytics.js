@@ -61,7 +61,7 @@
         '</section>' +
 
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
-          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
               '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Income vs Expenses Bar Chart</h2><p class="text-body-sm text-light-on-surface-variant">Side-by-side comparison across recorded months</p></div>' +
               '<div class="sw-seg-group" role="group" aria-label="Monthly range">' +
@@ -71,12 +71,12 @@
               '</div>' +
             '</header>' +
             C.buildGroupedBarChart(monthly.months) +
-            '<div class="flex items-center justify-center gap-6 text-label-sm text-light-on-surface-variant">' +
+            '<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-label-sm text-light-on-surface-variant">' +
               '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-income"></span>Income (solid)</span>' +
               '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses (striped)</span>' +
             '</div>' +
           '</article>' +
-          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
             '<header class="pb-3 border-b border-light-outline-variant">' +
               '<h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Net Savings</h2>' +
               '<p class="text-body-sm text-light-on-surface-variant">Surplus (teal) vs deficit (red) per month</p>' +
@@ -98,7 +98,7 @@
             C.buildPieChart(pieItems, { mode: pieMode, centerLabel: 'Expenses', size: 220 }) +
             (cats.topCategory ? '<p class="pt-3 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant text-center">Highest spending category: <strong class="text-light-on-surface">' + escapeHtml(cats.topCategory) + '</strong></p>' : '') +
           '</article>' +
-          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col justify-between gap-4">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
             '<div class="flex flex-col gap-4">' +
               '<header class="pb-3 border-b border-light-outline-variant"><h2 class="font-headline text-headline-sm text-light-on-surface">Category Breakdown Bar Chart</h2><p class="text-body-sm text-light-on-surface-variant">Ranked spend across all 5 categories</p></header>' +
               '<div class="flex flex-col gap-4">' + C.buildHorizontalCategoryBars(sortedCats) + '</div>' +
@@ -112,14 +112,14 @@
         '</section>' +
 
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
-          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="pb-3 border-b border-light-outline-variant">' +
               '<h2 class="font-headline text-headline-sm text-light-on-surface">Cumulative Balance Growth</h2>' +
               '<p class="text-body-sm text-light-on-surface-variant">Running net balance curve across recorded months</p>' +
             '</header>' +
             C.buildCumulativeBalanceChart(monthly.months) +
           '</article>' +
-          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="pb-3 border-b border-light-outline-variant">' +
               '<h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Savings Rate (%)</h2>' +
               '<p class="text-body-sm text-light-on-surface-variant">Share of income retained each month</p>' +
@@ -128,7 +128,7 @@
           '</article>' +
         '</section>' +
 
-        '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+        '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
           '<header class="pb-3 border-b border-light-outline-variant">' +
             '<h2 class="font-headline text-headline-sm text-light-on-surface">Stacked Category History</h2>' +
             '<p class="text-body-sm text-light-on-surface-variant">Monthly expense totals broken down across all 5 categories</p>' +
@@ -140,9 +140,12 @@
     main.querySelectorAll('[data-ana-range]').forEach(function (b) {
       b.onclick = function () {
         activeRange = b.getAttribute('data-ana-range');
-        loadAnalytics(activePeriod, activeRange).catch(function (err) {
-          window.SW_UI.showInlineBanner('Could not refresh analytics', err.message, function () { loadAnalytics(activePeriod, activeRange).catch(function () {}); });
-        });
+        function handleRefreshError(err) {
+          window.SW_UI.showInlineBanner('Could not refresh analytics', err.message, function () {
+            loadAnalytics(activePeriod, activeRange).catch(handleRefreshError);
+          });
+        }
+        loadAnalytics(activePeriod, activeRange).catch(handleRefreshError);
       };
     });
     main.querySelectorAll('[data-ana-pie]').forEach(function (b) {
@@ -186,17 +189,23 @@
     if (sel) {
       sel.innerHTML = '<option value="latest">Latest Month</option><option value="last3">Last 3 Months</option><option value="all">All Recorded Time</option>';
       sel.addEventListener('change', function () {
-        loadAnalytics(sel.value, activeRange).catch(function (err) {
-          window.SW_UI.showInlineBanner('Could not refresh analytics', err.message, function () { loadAnalytics(sel.value, activeRange).catch(function () {}); });
-        });
+        function handleRefreshError(err) {
+          window.SW_UI.showInlineBanner('Could not refresh analytics', err.message, function () {
+            loadAnalytics(sel.value, activeRange).catch(handleRefreshError);
+          });
+        }
+        loadAnalytics(sel.value, activeRange).catch(handleRefreshError);
+      });
+    }
+    function handleLoadError(err) {
+      window.SW_UI.showLoadError('Failed to load analytics', err.message, function () {
+        loadAnalytics('latest', '6m').catch(handleLoadError);
       });
     }
     try {
       await loadAnalytics('latest', '6m');
     } catch (err) {
-      window.SW_UI.showLoadError('Failed to load analytics', err.message, function () {
-        loadAnalytics('latest', '6m').catch(function () {});
-      });
+      handleLoadError(err);
     }
   });
 })();

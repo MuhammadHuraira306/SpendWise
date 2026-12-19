@@ -169,7 +169,7 @@
       });
     }
 
-    // Add "Save & add another" button next to primary submit
+    // Add "Save & add another" button next to primary submit inside its own wrapper (never add flex-wrap to a flex-col <form>)
     const submitBtn = form.querySelector('button[type="submit"]');
     let saveAnotherBtn = null;
     if (submitBtn && !form.querySelector('[data-sw-save-another]')) {
@@ -179,8 +179,17 @@
       saveAnotherBtn.className = 'w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface text-label-md font-medium hover:border-light-primary transition-colors';
       saveAnotherBtn.textContent = 'Save & add another';
       const parent = submitBtn.parentElement;
-      if (parent) {
-        parent.classList.add('flex', 'flex-wrap', 'gap-2');
+      if (parent && parent.tagName === 'FORM') {
+        const btnRow = document.createElement('div');
+        btnRow.className = 'flex flex-col sm:flex-row gap-2 w-full mt-2';
+        parent.insertBefore(btnRow, submitBtn);
+        submitBtn.classList.remove('mt-2');
+        submitBtn.classList.add('min-h-[44px]', 'sm:flex-1');
+        btnRow.appendChild(submitBtn);
+        btnRow.appendChild(saveAnotherBtn);
+      } else if (parent) {
+        parent.classList.add('flex', 'flex-col', 'sm:flex-row', 'flex-wrap', 'gap-2');
+        submitBtn.classList.add('min-h-[44px]');
         parent.appendChild(saveAnotherBtn);
       }
     }
@@ -194,7 +203,7 @@
       form.appendChild(errEl);
     }
 
-    let addAnotherMode = false;
+    const isMobile = window.SW_AUTH ? window.SW_AUTH.isMobileView() : (window.innerWidth < 768);
 
     async function doSubmit(stayOnForm) {
       errEl.hidden = true;
@@ -249,9 +258,7 @@
         });
         if (amountInput) amountInput.value = '';
         if (descInput) descInput.value = '';
-        if (stayOnForm) {
-          if (amountInput) amountInput.focus();
-        } else if (amountInput) {
+        if ((stayOnForm || !isMobile) && amountInput) {
           amountInput.focus();
         }
       } catch (err) {
@@ -266,17 +273,15 @@
 
     if (saveAnotherBtn) {
       saveAnotherBtn.onclick = function () {
-        addAnotherMode = true;
         doSubmit(true);
       };
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      doSubmit(addAnotherMode);
-      addAnotherMode = false;
+      doSubmit(false);
     });
 
-    if (shouldAutoFocus && amountInput && !form.hidden) {
+    if (shouldAutoFocus && !isMobile && amountInput && !form.hidden) {
       setTimeout(function () { amountInput.focus(); }, 60);
     }
     window.SW_UI.refreshIcons();

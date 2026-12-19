@@ -34,7 +34,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    std::string host = "127.0.0.1";
+    std::string host = "0.0.0.0";
     const char* envHost = std::getenv("HOST");
     if (envHost != nullptr && envHost[0] != '\0') {
         host = trim(envHost);
@@ -89,6 +89,12 @@ int main(int argc, char* argv[]) {
         }
     });
 
+    // Lightweight health check endpoint for container platforms
+    server.Get("/healthz", [](const httplib::Request&, httplib::Response& res) {
+        res.status = 200;
+        res.set_content(R"({"status":"ok"})", "application/json");
+    });
+
     // Register all JSON API routes
     registerApiRoutes(server, state);
 
@@ -122,9 +128,6 @@ int main(int argc, char* argv[]) {
         }
     });
 
-    if (host == "0.0.0.0") {
-        std::cout << "[server] WARNING: Binding to 0.0.0.0 exposes this plain-HTTP academic server to all network interfaces!" << std::endl;
-    }
     std::cout << "[server] Data directory: " << state.dataDir << std::endl;
     std::cout << "[server] Listening on http://" << host << ":" << port << std::endl;
 

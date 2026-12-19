@@ -208,17 +208,27 @@
         const triggerBtn = Array.from(document.querySelectorAll('button')).find(function (b) {
           return (b.textContent || '').trim().toLowerCase() === 'delete account';
         });
+        const confirmInput = delModal.querySelector('input[type="text"]');
+        const pwConfirmInput = delModal.querySelector('input[type="password"]');
+        if (pwConfirmInput) window.SW_UI.enhancePasswordInput(pwConfirmInput, { withStrengthMeter: false });
         if (triggerBtn) {
           triggerBtn.removeAttribute('onclick');
-          triggerBtn.onclick = function () { window.SW_UI.openModal(delModal); };
+          triggerBtn.onclick = function () {
+            if (confirmInput) {
+              confirmInput.value = '';
+              window.SW_UI.setFieldError(confirmInput, '');
+            }
+            if (pwConfirmInput) {
+              pwConfirmInput.value = '';
+              window.SW_UI.setFieldError(pwConfirmInput, '');
+            }
+            window.SW_UI.openModal(delModal);
+          };
         }
         if (cancelBtn) {
           cancelBtn.removeAttribute('onclick');
           cancelBtn.onclick = function () { window.SW_UI.closeModal(delModal); };
         }
-        const confirmInput = delModal.querySelector('input[type="text"]');
-        const pwConfirmInput = delModal.querySelector('input[type="password"]');
-        if (pwConfirmInput) window.SW_UI.enhancePasswordInput(pwConfirmInput, { withStrengthMeter: false });
         if (confirmBtn) {
           confirmBtn.removeAttribute('onclick');
           confirmBtn.addEventListener('click', async function () {

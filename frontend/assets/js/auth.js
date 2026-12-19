@@ -45,10 +45,19 @@
     }
   }
 
+  let lastWidth = window.innerWidth;
   let resizeTimer = null;
   window.addEventListener('resize', function () {
+    const nextWidth = window.innerWidth;
+    if (nextWidth === lastWidth) return;
+    const wasMobile = lastWidth < 768;
+    const nowMobile = nextWidth < 768;
+    lastWidth = nextWidth;
+    if (wasMobile === nowMobile) return;
+    const activeTag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(redirectIfBreakpointCrossed, 150);
+    resizeTimer = setTimeout(redirectIfBreakpointCrossed, 200);
   });
 
   // Prevent browser back/forward cache (bfcache) from showing a previous user's screen after logout
@@ -321,6 +330,9 @@
   }
 
   function initForgotPasswordPage() {
+    const loginLink = document.querySelector('a[href*="code__login_"]');
+    if (loginLink) loginLink.setAttribute('href', loginUrl());
+
     const form = document.querySelector('form');
     if (!form) {
       revealPage();

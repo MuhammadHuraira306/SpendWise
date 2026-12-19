@@ -1,17 +1,17 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>document.documentElement.classList.add("sw-booting");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>document.documentElement.classList.add("sw-booting");setTimeout(function(){document.documentElement.classList.remove("sw-booting");},2000);</script>
   <title>Settings - SpendWise</title>
-  <script src="assets/js/icons.js?v=5" defer></script>
+  <script src="assets/js/icons.js?v=7" defer></script>
   <script>(function(){try{var p=localStorage.getItem("sw_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");document.documentElement.dataset.swTheme=p;document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();</script>
-  <link rel="stylesheet" href="assets/css/app.css?v=5">
-  <link rel="stylesheet" href="assets/css/enhance.css?v=5">
-  <script src="assets/js/theme.js?v=5"></script>
+  <link rel="stylesheet" href="assets/css/app.css?v=7">
+  <link rel="stylesheet" href="assets/css/enhance.css?v=7">
+  <script src="assets/js/theme.js?v=7"></script>
 </head>
 <body class="bg-light-background text-light-on-background font-body antialiased">
   <a href="#main-content" class="sw-skip-link">Skip to main content</a>
-  <div class="sw-mobile-shell sw-mobile-shell--with-nav bg-light-background">
+  <div class="sw-mobile-shell pb-8 bg-light-background">
     <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md py-3.5 flex items-center justify-between">
       <a href="code__dashboard_mobile.html" class="inline-flex items-center gap-1.5 text-light-on-surface font-label text-label-md"><i data-lucide="arrow-left" class="w-4 h-4"></i><span>Home</span></a>
       <span class="font-headline text-headline-sm text-light-on-surface">Settings</span>
@@ -65,8 +65,8 @@
       </article>
 
       <div class="flex flex-col gap-2.5 pt-1">
-        <a href="code__login_mobile.html" class="w-full py-3 rounded border border-light-outline-variant bg-light-surface-container-lowest text-center font-label text-label-lg text-light-on-surface">Log Out</a>
-        <button type="button" class="w-full py-3 rounded bg-expense-container text-on-expense-container font-label text-label-lg">Delete Account</button>
+        <a href="code__login_mobile.html" class="w-full min-h-[44px] py-3 rounded border border-light-outline-variant bg-light-surface-container-lowest inline-flex items-center justify-center font-label text-label-lg text-light-on-surface">Log Out</a>
+        <button type="button" class="w-full min-h-[44px] py-3 rounded bg-expense-container text-on-expense-container inline-flex items-center justify-center font-label text-label-lg">Delete Account</button>
       </div>
     </main>
   </div>
@@ -74,9 +74,9 @@
 
 
 
-  <script src="assets/js/api.js?v=5" defer></script>
-  <script src="assets/js/format.js?v=5" defer></script>
-  <script src="assets/js/ui.js?v=5" defer></script>
-  <script src="assets/js/auth.js?v=5" defer></script>
-  <script src="assets/js/pages/settings.js?v=5" defer></script>
+  <script src="assets/js/api.js?v=7" defer></script>
+  <script src="assets/js/format.js?v=7" defer></script>
+  <script src="assets/js/ui.js?v=7" defer></script>
+  <script src="assets/js/auth.js?v=7" defer></script>
+  <script src="assets/js/pages/settings.js?v=7" defer></script>
 </body></html>

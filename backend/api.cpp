@@ -681,7 +681,7 @@ void registerApiRoutes(httplib::Server& server, AppState& state) {
             return;
         }
         if (newPw.length() < 8 || newPw.length() > 128) {
-            sendError(res, 400, "New password must be at least 8 characters long.");
+            sendError(res, 400, "New password must be between 8 and 128 characters long.");
             return;
         }
 

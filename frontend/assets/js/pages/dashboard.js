@@ -237,7 +237,7 @@
         '</section>' +
 
         /* Quick Insights Strip */
-        '<section aria-label="Quick insights" class="grid grid-cols-2 lg:grid-cols-4 gap-4">' +
+        '<section aria-label="Quick insights" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">' +
           '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">' +
             '<span class="w-9 h-9 rounded-lg bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center shrink-0"><i data-lucide="flame" class="w-4 h-4"></i></span>' +
             '<div class="min-w-0"><p class="text-label-sm text-light-on-surface-variant">Top Category</p><p class="font-headline text-headline-sm text-light-on-surface truncate">' + (topCat ? escapeHtml(topCat.name) : '—') + '</p></div>' +
@@ -246,11 +246,11 @@
             '<span class="w-9 h-9 rounded-lg sw-badge-transport inline-flex items-center justify-center shrink-0"><i data-lucide="calendar-clock" class="w-4 h-4"></i></span>' +
             '<div class="min-w-0"><p class="text-label-sm text-light-on-surface-variant">Avg Daily Spend</p><p class="font-headline text-headline-sm text-light-on-surface tabular-nums break-words">' + formatRs(avgDaily) + '</p></div>' +
           '</div>' +
-          '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 flex items-center gap-3">' +
+          '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">' +
             '<span class="w-9 h-9 rounded-lg bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0"><i data-lucide="bell-ring" class="w-4 h-4"></i></span>' +
             '<div class="min-w-0"><p class="text-label-sm text-light-on-surface-variant">Budget Alerts</p><p class="font-headline text-headline-sm text-light-on-surface tabular-nums">' + bs.alertCount + ' active</p></div>' +
           '</div>' +
-          '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 flex items-center gap-3">' +
+          '<div class="sw-lift-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 min-w-0">' +
             '<span class="w-9 h-9 rounded-lg bg-income-container text-on-income-container inline-flex items-center justify-center shrink-0"><i data-lucide="layers" class="w-4 h-4"></i></span>' +
             '<div class="min-w-0"><p class="text-label-sm text-light-on-surface-variant">Ledger Entries</p><p class="font-headline text-headline-sm text-light-on-surface tabular-nums">' + data.totalTransactionCount + ' total</p></div>' +
           '</div>' +
@@ -258,7 +258,7 @@
 
         /* Charts Row */
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">' +
-          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-4">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
               '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Cash Flow</h2><p class="font-body text-body-sm text-light-on-surface-variant">Hover or tap any bar or point for exact PKR details</p></div>' +
               '<div class="flex flex-wrap items-center gap-2">' +
@@ -279,7 +279,7 @@
               '<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-expense"></span>Expenses (striped/dashed)</span>' +
             '</div>' +
           '</article>' +
-          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-4">' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
             '<header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
               '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Spending Mix</h2><p class="font-body text-body-sm text-light-on-surface-variant">' + formatMonthLabel(data.activeMonth, true) + '</p></div>' +
               '<div class="sw-seg-group" role="group" aria-label="Spending mix chart type">' +
@@ -294,14 +294,14 @@
 
         /* Depth Visuals Row */
         '<section aria-label="Growth and category trends" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">' +
-          '<article class="lg:col-span-6 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-4">' +
+          '<article class="lg:col-span-6 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="pb-3 border-b border-light-outline-variant">' +
               '<h2 class="font-headline text-headline-sm text-light-on-surface">Cumulative Net Balance</h2>' +
               '<p class="font-body text-body-sm text-light-on-surface-variant">Running net trajectory across selected months</p>' +
             '</header>' +
             C.buildCumulativeBalanceChart(data.monthlySeries) +
           '</article>' +
-          '<article class="lg:col-span-6 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-4">' +
+          '<article class="lg:col-span-6 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="pb-3 border-b border-light-outline-variant">' +
               '<h2 class="font-headline text-headline-sm text-light-on-surface">Monthly Category Stack</h2>' +
               '<p class="font-body text-body-sm text-light-on-surface-variant">How each category contributes to monthly spend</p>' +
@@ -312,7 +312,7 @@
 
         /* Bottom Row */
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">' +
-          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-4">' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0">' +
             '<div>' +
               '<header class="flex items-center justify-between pb-3 border-b border-light-outline-variant mb-4">' +
                 '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Category Bar Ranking</h2><p class="font-body text-body-sm text-light-on-surface-variant">Vertical ticks mark monthly budget limits</p></div>' +
@@ -321,7 +321,7 @@
               '<div class="flex flex-col gap-3.5">' + C.buildHorizontalCategoryBars(catBarItems) + '</div>' +
             '</div>' +
           '</article>' +
-          '<section class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">' +
+          '<section class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden flex flex-col min-w-0">' +
             '<header class="px-5 py-4 border-b border-light-outline-variant flex items-center justify-between">' +
               '<div><h2 class="font-headline text-headline-sm text-light-on-surface">Recent Ledger</h2><p class="font-body text-body-sm text-light-on-surface-variant">Latest income and expense entries</p></div>' +
               '<a href="' + txnHref + '" class="font-label text-label-md text-light-primary hover:underline inline-flex items-center gap-1"><span>View all</span><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>' +
@@ -343,11 +343,12 @@
     if (sel) {
       sel.addEventListener('change', function () {
         activeRange = sel.value;
-        loadDashboard(user, activeRange).catch(function (err) {
+        function handleRefreshError(err) {
           window.SW_UI.showInlineBanner('Could not refresh dashboard', err.message, function () {
-            loadDashboard(user, activeRange).catch(function () {});
+            loadDashboard(user, activeRange).catch(handleRefreshError);
           });
-        });
+        }
+        loadDashboard(user, activeRange).catch(handleRefreshError);
       });
     }
     main.querySelectorAll('[data-flow-mode]').forEach(function (b) {
@@ -381,12 +382,15 @@
     window.SW_UI.markReady();
     const user = await window.SW_AUTH.requireSession();
     if (!user) return;
+    function handleLoadError(err) {
+      window.SW_UI.showLoadError('Failed to load dashboard', err.message, function () {
+        loadDashboard(user, activeRange).catch(handleLoadError);
+      });
+    }
     try {
       await loadDashboard(user, activeRange);
     } catch (err) {
-      window.SW_UI.showLoadError('Failed to load dashboard', err.message, function () {
-        loadDashboard(user, activeRange).catch(function () {});
-      });
+      handleLoadError(err);
     }
   });
 })();

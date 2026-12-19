@@ -39,12 +39,54 @@ body.sw-modal-open {
   overscroll-behavior: none;
 }
 
-/* Prevent horizontal wobble on narrow mobile viewports while preserving sticky headers */
-html,
-body {
+/* Prevent SVG icons from intercepting taps/clicks aimed at buttons or links */
+svg.lucide {
+  pointer-events: none;
+}
+
+/* Keep horizontal overflow contained inside <main> so sticky headers & fixed nav never break on mobile */
+main {
+  min-width: 0;
   max-width: 100%;
-  overflow-x: hidden;
   overflow-x: clip;
+}
+
+/* Allow smooth vertical page scrolling over the 3D canvas on touch devices */
+@media (max-width: 767px) {
+  .sw-3d-stage canvas {
+    touch-action: pan-y;
+  }
+}
+
+/* Missing utility rules referenced by responsive HTML/JS templates (not in prebuilt app.css) */
+.p-3 { padding: 0.75rem; }
+.pt-1\.5 { padding-top: 0.375rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.pr-12 { padding-right: 3rem; }
+.pb-8 { padding-bottom: 2rem; }
+.gap-x-6 { column-gap: 1.5rem; }
+.min-w-\[44px\] { min-width: 44px; }
+.max-w-full { max-width: 100%; }
+.break-words { overflow-wrap: break-word; word-wrap: break-word; }
+
+@media (min-width: 640px) {
+  .sm\:p-4 { padding: 1rem; }
+  .sm\:p-6 { padding: 1.5rem; }
+  .sm\:px-4 { padding-left: 1rem; padding-right: 1rem; }
+  .sm\:gap-3 { gap: 0.75rem; }
+  .sm\:gap-4 { gap: 1rem; }
+  .sm\:items-end { align-items: flex-end; }
+  .sm\:flex-none { flex: none; }
+  .sm\:flex-1 { flex: 1 1 0%; }
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:w-40 { width: 10rem; }
+  .sm\:w-auto { width: auto; }
+  .sm\:min-h-\[36px\] { min-height: 36px; }
+  .sm\:text-body-md { font-size: 0.875rem; line-height: 1.45; }
+}
+
+@media (min-width: 768px) {
+  .md\:gap-6 { gap: 1.5rem; }
 }
 
 /* Skip to main content link for keyboard navigation */
@@ -171,9 +213,11 @@ body {
   background: linear-gradient(90deg, rgb(var(--sw-c-primary)) 0%, rgb(var(--sw-c-income)) 55%, rgba(217, 119, 6, 0.35) 100%);
 }
 
-/* Smooth page polish */
-html {
-  scroll-behavior: smooth;
+/* Smooth page polish (desktop only to prevent choppy/stuck mobile scrolling) */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -586,7 +630,7 @@ html.sw-booting .sw-boot-hide {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
 }
 
-/* Mobile shell & bottom nav clearance (safe-area aware) */
+/* Mobile shell & bottom nav clearance (safe-area aware; no overflow-x here so sticky/fixed work natively) */
 .sw-mobile-shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -594,17 +638,16 @@ html.sw-booting .sw-boot-hide {
   flex-direction: column;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
-  overflow-x: clip;
 }
 
 .sw-mobile-shell--with-nav {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 .sw-mobile-nav {
   padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
   z-index: 40;
+  background-color: rgb(var(--sw-c-surface-lowest));
 }
 
 .sw-mobile-nav > a {
@@ -623,7 +666,7 @@ html.sw-booting .sw-boot-hide {
   white-space: nowrap;
 }
 
-/* Toast container positioning — never overlaps mobile bottom nav */
+/* Toast container positioning — top on mobile so Undo/status toasts never block bottom buttons */
 .sw-toast-host {
   position: fixed;
   right: 16px;
@@ -641,9 +684,16 @@ html.sw-booting .sw-boot-hide {
   .sw-toast-host {
     left: 12px;
     right: 12px;
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    bottom: auto;
     max-width: none;
     width: auto;
+  }
+  /* Prevent iOS Safari auto-zoom / stuck zoom when tapping form controls */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
   .sw-sheet-backdrop {
     align-items: flex-end;
@@ -663,8 +713,13 @@ html.sw-booting .sw-boot-hide {
   button, a, select, input[type="checkbox"], input[type="radio"] {
     touch-action: manipulation;
   }
-  header a, header button, nav a, nav button, .sw-seg-btn {
+  header a:not(.rounded-full), header button:not(.rounded-full), nav a, nav button, .sw-seg-btn {
     min-height: 44px;
+  }
+  /* Keep circular avatar links round instead of oval */
+  header a.rounded-full {
+    min-width: 40px;
+    min-height: 40px;
   }
   /* Keep segmented controls from pushing cards wider than 320-390px screens */
   .sw-seg-group {

@@ -381,6 +381,7 @@ export function mountSignup3D(container, opts) {
   dom.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 
   // ResizeObserver keeps viewport razor sharp
   const ro = new ResizeObserver(function () {
@@ -503,6 +504,7 @@ export function mountSignup3D(container, opts) {
     dom.removeEventListener('pointerdown', onDown);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
     ro.disconnect();
     disposables.forEach(function (d) {
       if (d && typeof d.dispose === 'function') d.dispose();

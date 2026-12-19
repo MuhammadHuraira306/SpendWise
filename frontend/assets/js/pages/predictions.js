@@ -179,7 +179,7 @@
           '</article>' +
         '</section>' +
         '<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">' +
-          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+          '<article class="lg:col-span-7 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
             '<header class="pb-3 border-b border-light-outline-variant"><h2 class="font-headline text-headline-sm text-light-on-surface">Predicted vs ' + formatMonthLabel(data.targetMonth) + ' Budget Limit</h2><p class="text-body-sm text-light-on-surface-variant">Projected spend compared with ' + formatMonthLabel(data.targetMonth) + ' budget limit</p></header>' +
             C.buildGroupedBarChart(barItems, {
               firstKey: 'limit',
@@ -192,9 +192,9 @@
               titleFn: function (item) { return item.name; },
             }) +
           '</article>' +
-          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4"><header class="pb-3 border-b border-light-outline-variant"><h2 class="font-headline text-headline-sm text-light-on-surface">Predicted Breakdown</h2><p class="text-body-sm text-light-on-surface-variant">Exact monthly estimates in PKR</p></header><div class="flex flex-col gap-3.5">' + catRows + '</div></article>' +
+          '<article class="lg:col-span-5 sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0"><header class="pb-3 border-b border-light-outline-variant"><h2 class="font-headline text-headline-sm text-light-on-surface">Predicted Breakdown</h2><p class="text-body-sm text-light-on-surface-variant">Exact monthly estimates in PKR</p></header><div class="flex flex-col gap-3.5">' + catRows + '</div></article>' +
         '</section>' +
-        '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4">' +
+        '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 sm:p-6 flex flex-col gap-4 min-w-0">' +
           '<header class="pb-3 border-b border-light-outline-variant">' +
             '<h2 class="font-headline text-headline-sm text-light-on-surface">Historical Monthly Expenses by Category</h2>' +
             '<p class="text-body-sm text-light-on-surface-variant">Recent 6 months contributing to your spending forecast</p>' +
@@ -204,25 +204,24 @@
     }
 
     pop.innerHTML = '<div class="flex flex-col gap-gutter-lg sw-animate-in">' + controls + methodBanner + body + '</div>';
+    function handleRefreshError(err) {
+      window.SW_UI.showInlineBanner('Could not update forecast', err.message, function () {
+        loadPredictions().catch(handleRefreshError);
+      });
+    }
     document.getElementById('sw-p-last3').onclick = function () {
       mode = 'last3';
-      loadPredictions().catch(function (err) {
-        window.SW_UI.showInlineBanner('Could not update forecast', err.message, function () { loadPredictions().catch(function () {}); });
-      });
+      loadPredictions().catch(handleRefreshError);
     };
     document.getElementById('sw-p-all').onclick = function () {
       mode = 'all';
-      loadPredictions().catch(function (err) {
-        window.SW_UI.showInlineBanner('Could not update forecast', err.message, function () { loadPredictions().catch(function () {}); });
-      });
+      loadPredictions().catch(handleRefreshError);
     };
     const chk = document.getElementById('sw-p-excl');
     if (chk) {
       chk.onchange = function () {
         excludeLatest = chk.checked;
-        loadPredictions().catch(function (err) {
-          window.SW_UI.showInlineBanner('Could not update forecast', err.message, function () { loadPredictions().catch(function () {}); });
-        });
+        loadPredictions().catch(handleRefreshError);
       };
     }
     pop.querySelectorAll('[data-pred-pie]').forEach(function (b) {
@@ -266,12 +265,15 @@
         b.hidden = true;
       }
     });
+    function handleLoadError(err) {
+      window.SW_UI.showLoadError('Failed to load predictions', err.message, function () {
+        loadPredictions().catch(handleLoadError);
+      });
+    }
     try {
       await loadPredictions();
     } catch (err) {
-      window.SW_UI.showLoadError('Failed to load predictions', err.message, function () {
-        loadPredictions().catch(function () {});
-      });
+      handleLoadError(err);
     }
   });
 })();

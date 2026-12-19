@@ -194,7 +194,7 @@
             '</div>' + badge +
           '</header>' +
           '<div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden" role="progressbar" aria-valuenow="' + Math.round(Math.min(c.percentUsed || 0, 100)) + '" aria-valuemin="0" aria-valuemax="100" aria-label="' + escapeHtml(c.name + ' budget used') + '">' +
-            '<div class="h-full rounded-full sw-bar-fill ' + progressFill + '" style="width:' + (c.limit > 0 ? Math.min(c.percentUsed, 100).toFixed(1) : 0) + '%"></div>' +
+            '<div class="h-full rounded-full sw-bar-fill ' + progressFill + '" style="width:' + (c.limit > 0 ? Math.max(0, Math.min(Number(c.percentUsed) || 0, 100)).toFixed(1) : 0) + '%"></div>' +
           '</div>' +
           '<div class="flex flex-wrap items-center justify-between gap-2 text-body-sm tabular-nums">' +
             '<span class="' + (exc ? 'text-expense' : 'text-light-on-surface') + '">Spent: <strong>' + formatRs(c.spent) + '</strong></span>' +
@@ -222,7 +222,7 @@
               '<div class="md:border-l md:border-light-outline-variant md:pl-6 flex flex-wrap items-end justify-between gap-2 min-w-0"><div class="min-w-0"><p class="text-label-md text-light-on-surface-variant">' + (data.remaining >= 0 ? 'Remaining Allowance' : 'Over Ceiling By') + '</p><p class="font-display text-headline-md mt-1 tabular-nums ' + (data.remaining >= 0 ? 'text-income' : 'text-expense') + '">' + formatRs(Math.abs(data.remaining)) + '</p><p class="text-body-sm text-light-on-surface-variant mt-0.5">' + (daysLeft !== null && data.remaining > 0 ? daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left · about ' + formatRs(data.remaining / daysLeft) + '/day' : '80% alert threshold active') + '</p></div><button type="button" data-open-bud class="md:hidden px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-sm min-h-[44px] shrink-0">Edit</button></div>' +
             '</div>' +
           '</div>' +
-          '<div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden"><div class="h-full rounded-full sw-bar-fill ' + barCls + '" style="width:' + Math.min(data.utilizationPercent, 100).toFixed(1) + '%"></div></div>' +
+          '<div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden"><div class="h-full rounded-full sw-bar-fill ' + barCls + '" style="width:' + Math.max(0, Math.min(Number(data.utilizationPercent) || 0, 100)).toFixed(1) + '%"></div></div>' +
         '</section>'
       : '<section class="sw-depth-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg">' +
           window.SW_UI.buildEmptyState({
@@ -310,12 +310,15 @@
         b.onclick = openModal;
       }
     });
+    function handleLoadError(err) {
+      window.SW_UI.showLoadError('Failed to load budgets', err.message, function () {
+        fetchBudgets().catch(handleLoadError);
+      });
+    }
     try {
       await fetchBudgets();
     } catch (err) {
-      window.SW_UI.showLoadError('Failed to load budgets', err.message, function () {
-        fetchBudgets().catch(function () {});
-      });
+      handleLoadError(err);
     }
   });
 })();
