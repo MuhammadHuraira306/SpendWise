@@ -194,8 +194,9 @@
         delModal.hidden = true;
         delModal.style.display = 'none';
         delModal.setAttribute('aria-hidden', 'true');
+        delModal.setAttribute('data-sw-modal', '1');
         delModal.classList.remove('flex', 'items-center', 'justify-center', 'p-4');
-        delModal.classList.add('sw-sheet-backdrop');
+        delModal.classList.add('sw-sheet-backdrop', 'sw-modal-hidden');
         const inner = delModal.firstElementChild;
         if (inner) inner.classList.add('sw-sheet-panel');
 
@@ -222,12 +223,12 @@
               pwConfirmInput.value = '';
               window.SW_UI.setFieldError(pwConfirmInput, '');
             }
-            window.SW_UI.openModal(delModal);
+            window.SW_UI.openModal('delete-acct-modal');
           };
         }
         if (cancelBtn) {
           cancelBtn.removeAttribute('onclick');
-          cancelBtn.onclick = function () { window.SW_UI.closeModal(delModal); };
+          cancelBtn.onclick = function () { window.SW_UI.closeModal('delete-acct-modal'); };
         }
         if (confirmBtn) {
           confirmBtn.removeAttribute('onclick');
@@ -243,15 +244,20 @@
               return;
             }
             window.SW_UI.setButtonLoading(confirmBtn, true, 'Deleting…');
+            let deleted = false;
             try {
               await window.SW_API.del('/api/profile', { confirmation: 'DELETE', currentPassword }, { suppressRedirect: true });
-              window.SW_UI.clearAccountUi();
-              window.SW_API.clearSessionToken();
-              window.location.replace(window.SW_AUTH.loginUrl());
+              deleted = true;
             } catch (err) {
               window.SW_UI.showToast('error', 'Delete failed', err.message);
             } finally {
               window.SW_UI.setButtonLoading(confirmBtn, false);
+              window.SW_UI.closeModal('delete-acct-modal');
+            }
+            if (deleted) {
+              window.SW_UI.clearAccountUi();
+              window.SW_API.clearSessionToken();
+              window.location.replace(window.SW_AUTH.loginUrl());
             }
           });
         }
@@ -268,18 +274,24 @@
             m.hidden = true;
             m.style.display = 'none';
             m.setAttribute('aria-hidden', 'true');
+            m.setAttribute('data-sw-modal', '1');
             m.dataset.swDestroyOnClose = '1';
-            m.className = 'sw-sheet-backdrop';
+            m.className = 'sw-sheet-backdrop sw-modal-hidden';
             m.innerHTML =
-              '<div class="sw-sheet-panel p-5 flex flex-col gap-3">' +
-                '<h3 class="font-headline text-headline-sm text-light-on-surface">Delete Account?</h3>' +
-                '<p class="text-body-sm text-light-on-surface-variant">This permanently removes your account, transactions, and budgets. Enter your current password and type <strong>DELETE</strong> to confirm.</p>' +
-                '<input id="sw-mobile-del-password" type="password" placeholder="Current password" autocomplete="current-password" class="w-full rounded border border-light-outline-variant px-3 py-2.5 text-body-md">' +
-                '<input id="sw-mobile-del-input" type="text" placeholder="Type DELETE" class="w-full rounded border border-light-outline-variant px-3 py-2.5 text-body-md">' +
-                '<div class="flex gap-2 pt-1">' +
+              '<div class="sw-sheet-panel sw-sheet-panel--structured">' +
+                '<header class="sw-sheet-header items-center">' +
+                  '<h3 class="font-headline text-headline-sm text-light-on-surface">Delete Account?</h3>' +
+                  '<button id="sw-mobile-del-close" type="button" aria-label="Close delete dialog" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded hover:bg-light-surface-container-low text-xl leading-none text-light-on-surface-variant shrink-0">&times;</button>' +
+                '</header>' +
+                '<div class="sw-sheet-body">' +
+                  '<p class="text-body-sm text-light-on-surface-variant">This permanently removes your account, transactions, and budgets. Enter your current password and type <strong>DELETE</strong> to confirm.</p>' +
+                  '<input id="sw-mobile-del-password" type="password" placeholder="Current password" autocomplete="current-password" class="w-full rounded border border-light-outline-variant px-3 py-2.5 text-body-md">' +
+                  '<input id="sw-mobile-del-input" type="text" placeholder="Type DELETE" class="w-full rounded border border-light-outline-variant px-3 py-2.5 text-body-md">' +
+                '</div>' +
+                '<footer class="sw-sheet-footer">' +
                   '<button id="sw-mobile-del-cancel" type="button" class="flex-1 py-2.5 min-h-[44px] rounded border border-light-outline-variant text-label-md text-light-on-surface">Cancel</button>' +
                   '<button id="sw-mobile-del-confirm" type="button" class="flex-1 py-2.5 min-h-[44px] rounded bg-expense text-on-expense text-label-md">Delete</button>' +
-                '</div>' +
+                '</footer>' +
               '</div>';
             document.body.appendChild(m);
 
@@ -287,8 +299,11 @@
             const inp = document.getElementById('sw-mobile-del-input');
             window.SW_UI.enhancePasswordInput(pwInp, { withStrengthMeter: false });
 
+            document.getElementById('sw-mobile-del-close').addEventListener('click', function () {
+              window.SW_UI.closeModal('delete-acct-modal');
+            });
             document.getElementById('sw-mobile-del-cancel').addEventListener('click', function () {
-              window.SW_UI.closeModal(m);
+              window.SW_UI.closeModal('delete-acct-modal');
             });
             const mobConfirm = document.getElementById('sw-mobile-del-confirm');
             mobConfirm.addEventListener('click', async function () {
@@ -296,18 +311,23 @@
               if (!currentPassword) { window.SW_UI.setFieldError(pwInp, 'Current password is required.'); return; }
               if (inp.value.trim() !== 'DELETE') { window.SW_UI.setFieldError(inp, 'Type DELETE to confirm.'); return; }
               window.SW_UI.setButtonLoading(mobConfirm, true, 'Deleting…');
+              let deleted = false;
               try {
                 await window.SW_API.del('/api/profile', { confirmation: 'DELETE', currentPassword }, { suppressRedirect: true });
-                window.SW_UI.clearAccountUi();
-                window.SW_API.clearSessionToken();
-                window.location.replace(window.SW_AUTH.loginUrl());
+                deleted = true;
               } catch (err) {
                 window.SW_UI.showToast('error', 'Delete failed', err.message);
               } finally {
                 window.SW_UI.setButtonLoading(mobConfirm, false);
+                window.SW_UI.closeModal('delete-acct-modal');
+              }
+              if (deleted) {
+                window.SW_UI.clearAccountUi();
+                window.SW_API.clearSessionToken();
+                window.location.replace(window.SW_AUTH.loginUrl());
               }
             });
-            window.SW_UI.openModal(m);
+            window.SW_UI.openModal('delete-acct-modal');
           }
 
           delTrigger.addEventListener('click', openMobileDeleteModal);

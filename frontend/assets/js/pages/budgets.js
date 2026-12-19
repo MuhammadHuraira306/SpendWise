@@ -26,37 +26,40 @@
     modal.hidden = true;
     modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('data-sw-modal', '1');
     modal.dataset.swDestroyOnClose = '1';
-    modal.className = 'sw-sheet-backdrop';
+    modal.className = 'sw-sheet-backdrop sw-modal-hidden';
     modal.innerHTML =
-      '<div class="sw-sheet-panel p-5 sm:p-6 flex flex-col gap-4">' +
-        '<header class="flex items-start justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
+      '<div class="sw-sheet-panel sw-sheet-panel--structured">' +
+        '<header class="sw-sheet-header">' +
           '<div class="min-w-0"><h2 class="font-headline text-headline-sm text-light-on-surface">Edit Category Budgets (PKR)</h2><p class="text-body-sm text-light-on-surface-variant">Set 0 to remove a category limit</p></div>' +
           '<button type="button" id="sw-bud-close" aria-label="Close budget editor" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded hover:bg-light-surface-container-low text-xl leading-none text-light-on-surface-variant shrink-0">&times;</button>' +
         '</header>' +
-        '<form id="sw-bud-form" class="flex flex-col gap-3" novalidate>' +
-          CATEGORY_NAMES.map(function (c, i) {
-            return (
-              '<div class="flex flex-col gap-1">' +
-                '<label class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<span class="inline-flex items-center gap-2 font-label text-label-md text-light-on-surface min-w-0">' +
-                    '<span class="w-5 h-5 rounded inline-flex items-center justify-center text-white shrink-0" style="background:' + CATEGORY_COLORS[i] + '"><i data-lucide="' + CATEGORY_ICONS[i] + '" class="w-3 h-3"></i></span>' +
-                    '<span class="truncate">' + c + '</span>' +
-                  '</span>' +
-                  '<input data-cat="' + c + '" id="sw-bud-in-' + i + '" type="number" inputmode="decimal" min="0" step="0.01" class="w-full sm:w-40 rounded border border-light-outline-variant px-3 py-2 text-right tabular-nums">' +
-                '</label>' +
-              '</div>'
-            );
-          }).join('') +
-          '<div class="pt-3 border-t border-light-outline-variant flex flex-wrap justify-end gap-2">' +
+        '<form id="sw-bud-form" class="flex flex-col flex-1 min-h-0" novalidate>' +
+          '<div class="sw-sheet-body">' +
+            CATEGORY_NAMES.map(function (c, i) {
+              return (
+                '<div class="flex flex-col gap-1">' +
+                  '<label class="flex flex-wrap items-center justify-between gap-2">' +
+                    '<span class="inline-flex items-center gap-2 font-label text-label-md text-light-on-surface min-w-0">' +
+                      '<span class="w-5 h-5 rounded inline-flex items-center justify-center text-white shrink-0" style="background:' + CATEGORY_COLORS[i] + '"><i data-lucide="' + CATEGORY_ICONS[i] + '" class="w-3 h-3"></i></span>' +
+                      '<span class="truncate">' + c + '</span>' +
+                    '</span>' +
+                    '<input data-cat="' + c + '" id="sw-bud-in-' + i + '" type="number" inputmode="decimal" min="0" step="0.01" class="w-full sm:w-40 rounded border border-light-outline-variant px-3 py-2 text-right tabular-nums">' +
+                  '</label>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<footer class="sw-sheet-footer">' +
             '<button type="button" id="sw-bud-cancel" class="flex-1 sm:flex-none px-4 py-2 rounded border border-light-outline-variant text-label-md min-h-[44px]">Cancel</button>' +
             '<button type="submit" id="sw-bud-submit" class="flex-1 sm:flex-none px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-md min-h-[44px]">Save Budgets</button>' +
-          '</div>' +
+          '</footer>' +
         '</form>' +
       '</div>';
     document.body.appendChild(modal);
-    document.getElementById('sw-bud-close').onclick = function () { window.SW_UI.closeModal(modal); };
-    document.getElementById('sw-bud-cancel').onclick = function () { window.SW_UI.closeModal(modal); };
+    document.getElementById('sw-bud-close').onclick = function () { window.SW_UI.closeModal('sw-budget-modal'); };
+    document.getElementById('sw-bud-cancel').onclick = function () { window.SW_UI.closeModal('sw-budget-modal'); };
     document.getElementById('sw-bud-form').addEventListener('submit', saveBudgets);
     CATEGORY_NAMES.forEach(function (c, i) {
       const inp = document.getElementById('sw-bud-in-' + i);
@@ -83,7 +86,7 @@
         }
       });
     }
-    window.SW_UI.openModal(modal);
+    window.SW_UI.openModal('sw-budget-modal');
   }
 
   async function saveBudgets(e) {
@@ -111,13 +114,13 @@
         month: (currentData && currentData.month) ? currentData.month : 'DEFAULT',
         limits: limits,
       }, { suppressRedirect: true });
-      window.SW_UI.closeModal(document.getElementById('sw-budget-modal'));
       window.SW_UI.showToast('success', 'Budgets saved', 'Monthly category limits updated.');
       render(updated);
     } catch (err) {
       window.SW_UI.showToast('error', 'Save failed', err.message);
     } finally {
       window.SW_UI.setButtonLoading(submitBtn, false);
+      window.SW_UI.closeModal('sw-budget-modal');
     }
   }
 

@@ -20,13 +20,16 @@
 
 /* Defensive [hidden] guarantee so author display rules (.flex, .sw-sheet-backdrop) can NEVER reveal a hidden modal/overlay */
 [hidden],
+.sw-modal-hidden,
 .sw-sheet-backdrop[hidden],
+.sw-sheet-backdrop.sw-modal-hidden,
 .sw-sheet-panel[hidden],
 #sw-edit-modal[hidden],
 #sw-del-modal[hidden],
 #sw-budget-modal[hidden],
 #delete-acct-modal[hidden],
 [data-sw-modal][hidden],
+[data-sw-modal].sw-modal-hidden,
 dialog:not([open]) {
   display: none !important;
   visibility: hidden !important;
@@ -618,16 +621,57 @@ html.sw-booting .sw-boot-hide {
 .sw-sheet-panel {
   width: 100%;
   max-width: 28rem;
-  max-height: 92vh;
-  max-height: 92dvh;
+  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
   background: rgb(var(--sw-c-surface-lowest));
   color: rgb(var(--sw-c-on-surface));
   border: 1px solid rgb(var(--sw-c-outline-variant));
   border-radius: 12px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+}
+
+.sw-sheet-panel--structured {
+  padding: 0 !important;
+  overflow-y: auto;
+}
+
+.sw-sheet-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid rgb(var(--sw-c-outline-variant));
+  background: rgb(var(--sw-c-surface-lowest));
+}
+
+.sw-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sw-sheet-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px max(16px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgb(var(--sw-c-outline-variant));
+  background: rgb(var(--sw-c-surface-lowest));
 }
 
 /* Mobile shell & bottom nav clearance (safe-area aware; no overflow-x here so sticky/fixed work natively) */
@@ -701,10 +745,22 @@ html.sw-booting .sw-boot-hide {
   }
   .sw-sheet-panel {
     max-width: 100%;
-    max-height: 85dvh;
+    max-height: 90dvh;
     border-radius: 16px 16px 0 0;
     border-bottom: none;
     padding: 18px 16px max(20px, env(safe-area-inset-bottom, 0px));
+  }
+  .sw-sheet-panel--structured {
+    padding: 0 !important;
+  }
+  .sw-sheet-header {
+    padding: 16px 16px 12px;
+  }
+  .sw-sheet-body {
+    padding: 12px 16px;
+  }
+  .sw-sheet-footer {
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px));
   }
   .sw-tap-target {
     min-height: 44px;

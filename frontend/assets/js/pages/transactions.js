@@ -167,30 +167,33 @@
     m.hidden = true;
     m.style.display = 'none';
     m.setAttribute('aria-hidden', 'true');
+    m.setAttribute('data-sw-modal', '1');
     m.dataset.swDestroyOnClose = '1';
-    m.className = 'sw-sheet-backdrop';
+    m.className = 'sw-sheet-backdrop sw-modal-hidden';
     m.innerHTML =
-      '<div class="sw-sheet-panel p-5 sm:p-6 flex flex-col gap-4">' +
-        '<header class="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">' +
+      '<div class="sw-sheet-panel sw-sheet-panel--structured">' +
+        '<header class="sw-sheet-header items-center">' +
           '<h2 id="sw-edit-title" class="font-headline text-headline-sm text-light-on-surface">Edit Transaction</h2>' +
           '<button type="button" id="sw-edit-close" aria-label="Close edit dialog" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded hover:bg-light-surface-container-low text-light-on-surface-variant text-xl leading-none">&times;</button>' +
         '</header>' +
-        '<form id="sw-edit-form" class="flex flex-col gap-3" novalidate>' +
-          '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Amount (PKR)</span><input id="sw-edit-amount" type="number" inputmode="decimal" step="0.01" min="0.01" class="w-full rounded border border-light-outline-variant px-3 py-2.5 tabular-nums text-right"></label>' +
-          '<label id="sw-edit-cat-wrap" class="flex flex-col gap-1"><span class="font-label text-label-md">Category</span><select id="sw-edit-cat" class="w-full rounded border border-light-outline-variant px-3 py-2.5">' +
-            CATEGORY_NAMES.map(function (c, i) { return '<option value="' + i + '">' + c + '</option>'; }).join('') +
-          '</select></label>' +
-          '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Date</span><input id="sw-edit-date" type="date" class="w-full rounded border border-light-outline-variant px-3 py-2.5"></label>' +
-          '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Description</span><input id="sw-edit-desc" type="text" class="w-full rounded border border-light-outline-variant px-3 py-2.5"></label>' +
-          '<div class="flex flex-wrap justify-end gap-2 pt-2">' +
+        '<form id="sw-edit-form" class="flex flex-col flex-1 min-h-0" novalidate>' +
+          '<div class="sw-sheet-body">' +
+            '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Amount (PKR)</span><input id="sw-edit-amount" type="number" inputmode="decimal" step="0.01" min="0.01" class="w-full rounded border border-light-outline-variant px-3 py-2.5 tabular-nums text-right"></label>' +
+            '<label id="sw-edit-cat-wrap" class="flex flex-col gap-1"><span class="font-label text-label-md">Category</span><select id="sw-edit-cat" class="w-full rounded border border-light-outline-variant px-3 py-2.5">' +
+              CATEGORY_NAMES.map(function (c, i) { return '<option value="' + i + '">' + c + '</option>'; }).join('') +
+            '</select></label>' +
+            '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Date</span><input id="sw-edit-date" type="date" class="w-full rounded border border-light-outline-variant px-3 py-2.5"></label>' +
+            '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Description</span><input id="sw-edit-desc" type="text" class="w-full rounded border border-light-outline-variant px-3 py-2.5"></label>' +
+          '</div>' +
+          '<footer class="sw-sheet-footer">' +
             '<button type="button" id="sw-edit-cancel" class="flex-1 sm:flex-none px-4 py-2 rounded border border-light-outline-variant text-label-md min-h-[44px]">Cancel</button>' +
             '<button type="submit" id="sw-edit-submit" class="flex-1 sm:flex-none px-4 py-2 rounded bg-light-primary text-light-on-primary text-label-md min-h-[44px]">Save Changes</button>' +
-          '</div>' +
+          '</footer>' +
         '</form>' +
       '</div>';
     document.body.appendChild(m);
-    document.getElementById('sw-edit-close').onclick = function () { window.SW_UI.closeModal(m); };
-    document.getElementById('sw-edit-cancel').onclick = function () { window.SW_UI.closeModal(m); };
+    document.getElementById('sw-edit-close').onclick = function () { window.SW_UI.closeModal('sw-edit-modal'); };
+    document.getElementById('sw-edit-cancel').onclick = function () { window.SW_UI.closeModal('sw-edit-modal'); };
     document.getElementById('sw-edit-form').addEventListener('submit', submitEdit);
 
     const amt = document.getElementById('sw-edit-amount');
@@ -229,7 +232,7 @@
     } else {
       catWrap.hidden = true;
     }
-    window.SW_UI.openModal(modal);
+    window.SW_UI.openModal('sw-edit-modal');
   }
 
   async function submitEdit(e) {
@@ -267,7 +270,6 @@
     try {
       const targetId = editingTxn.id;
       const res = await window.SW_API.put('/api/transactions/' + targetId, payload, { suppressRedirect: true });
-      window.SW_UI.closeModal(document.getElementById('sw-edit-modal'));
       window.SW_UI.showToast('success', 'Transaction updated', 'Record #' + targetId + ' saved.');
       (res.warnings || []).forEach(function (w) {
         window.SW_UI.showToast(w.level === 'exceeded' ? 'error' : 'warning', 'Budget Alert', w.message);
@@ -277,6 +279,7 @@
       window.SW_UI.showToast('error', 'Update failed', err.message);
     } finally {
       window.SW_UI.setButtonLoading(submitBtn, false);
+      window.SW_UI.closeModal('sw-edit-modal');
     }
   }
 

@@ -3,6 +3,21 @@
 
   let tooltipEl = null;
   let tappedHit = null;
+  let tipHideTimer = null;
+  let lastTouchTapAt = 0;
+  let activeGesture = null;
+
+  function clearTipTimer() {
+    if (tipHideTimer) {
+      clearTimeout(tipHideTimer);
+      tipHideTimer = null;
+    }
+  }
+
+  function scheduleTipHide(delayMs) {
+    clearTipTimer();
+    tipHideTimer = setTimeout(hideTip, delayMs || 2500);
+  }
 
   function showTipAt(hit, clientX, clientY) {
     ensureTooltip();
@@ -22,11 +37,27 @@
   }
 
   function hideTip() {
+    clearTipTimer();
     if (tooltipEl) tooltipEl.classList.remove('is-visible');
     if (tappedHit) {
       tappedHit.classList.remove('is-tapped');
       tappedHit = null;
     }
+  }
+
+  function toggleTapTip(hit, clientX, clientY) {
+    if (tappedHit === hit) {
+      hideTip();
+      return;
+    }
+    if (tappedHit) tappedHit.classList.remove('is-tapped');
+    tappedHit = hit;
+    hit.classList.add('is-tapped');
+    const rect = hit.getBoundingClientRect();
+    const cx = clientX || (rect.left + rect.width / 2);
+    const cy = clientY || rect.top;
+    showTipAt(hit, cx, cy);
+    scheduleTipHide(2500);
   }
 
   function ensureTooltip() {
@@ -37,17 +68,62 @@
     document.body.appendChild(tooltipEl);
 
     document.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') {
+        if (activeGesture && activeGesture.id === e.pointerId) {
+          const dx = e.clientX - activeGesture.x;
+          const dy = e.clientY - activeGesture.y;
+          if (dx * dx + dy * dy > 100) {
+            activeGesture.moved = true;
+            hideTip();
+          }
+        }
+        return;
+      }
       const hit = e.target && e.target.closest ? e.target.closest('[data-sw-tip]') : null;
       if (!hit) {
         if (!tappedHit) tooltipEl.classList.remove('is-visible');
         return;
       }
+      clearTipTimer();
       showTipAt(hit, e.clientX, e.clientY);
     });
 
-    // Tap / click support for touch devices & keyboard/mouse users
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;
+      const target = e.target;
+      const hit = target && target.closest ? target.closest('[data-sw-tip]') : null;
+      if (!hit) {
+        activeGesture = null;
+        hideTip();
+        return;
+      }
+      activeGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: hit, moved: false };
+    }, { passive: true });
+
+    document.addEventListener('pointerup', function (e) {
+      if (e.pointerType === 'mouse') return;
+      const g = activeGesture;
+      activeGesture = null;
+      if (!g || g.id !== e.pointerId || g.moved) return;
+      lastTouchTapAt = Date.now();
+      toggleTapTip(g.hit, e.clientX, e.clientY);
+    }, { passive: true });
+
+    document.addEventListener('pointercancel', function () {
+      activeGesture = null;
+      hideTip();
+    }, { passive: true });
+
+    document.addEventListener('touchend', function (e) {
+      if (Date.now() - lastTouchTapAt < 80) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('[data-sw-tip]')) return;
+      if (tappedHit) hideTip();
+    }, { passive: true });
+
+    // Click fallback for mouse/keyboard users (ignores synthetic click right after a touch tap)
     document.addEventListener('click', function (e) {
+      if (Date.now() - lastTouchTapAt < 450) return;
       const target = e.target;
       if (target && target.closest && target.closest('button, a, input, select, textarea, label, summary')) {
         hideTip();
@@ -58,23 +134,13 @@
         hideTip();
         return;
       }
-      if (tappedHit === hit) {
-        hideTip();
-        return;
-      }
-      if (tappedHit) tappedHit.classList.remove('is-tapped');
-      tappedHit = hit;
-      hit.classList.add('is-tapped');
-      const rect = hit.getBoundingClientRect();
-      const cx = e.clientX || (rect.left + rect.width / 2);
-      const cy = e.clientY || rect.top;
-      showTipAt(hit, cx, cy);
+      toggleTapTip(hit, e.clientX, e.clientY);
     });
 
     document.addEventListener('pointerleave', function () {
       if (!tappedHit && tooltipEl) tooltipEl.classList.remove('is-visible');
     });
-    window.addEventListener('scroll', hideTip, { passive: true });
+    window.addEventListener('scroll', hideTip, { passive: true, capture: true });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') hideTip();
     });
@@ -645,6 +711,7 @@
 
   window.SW_CHARTS = {
     ensureTooltip,
+    hideTip,
     buildDataTableFallback,
     buildSparkline,
     buildLineAreaChart,

@@ -142,21 +142,21 @@
             <h2 class="font-headline text-headline-sm text-expense">Delete Account</h2>
             <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Permanently remove your SpendWise account and all financial records.</p>
           </div>
-          <button type="button" onclick="document.getElementById(&#39;delete-acct-modal&#39;).hidden = false" class="px-gutter-md py-2 rounded bg-expense text-on-expense hover:opacity-90 font-label text-label-lg">Delete Account</button>
+          <button type="button" class="px-gutter-md py-2 rounded bg-expense text-on-expense hover:opacity-90 font-label text-label-lg">Delete Account</button>
         </section>
       </main>
     </div>
   </div>
 
   <!-- Account Deletion Confirmation Modal -->
-  <div id="delete-acct-modal" hidden class="fixed inset-0 z-50 bg-light-scrim/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-acct-title" style="display:none" aria-hidden="true">
+  <div id="delete-acct-modal" hidden data-sw-modal="1" class="sw-sheet-backdrop sw-modal-hidden" role="dialog" aria-modal="true" aria-labelledby="delete-acct-title" style="display:none" aria-hidden="true">
     <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-lg w-full max-w-md p-gutter-lg flex flex-col gap-gutter-md">
       <h2 id="delete-acct-title" class="font-headline text-headline-sm text-expense">Confirm account deletion</h2>
       <p class="font-body text-body-md text-light-on-surface-variant">This will permanently erase your transactions, budgets, and prediction history. Enter your current password and type <strong>DELETE</strong> to confirm.</p>
       <input type="password" placeholder="Current password" autocomplete="current-password" class="w-full rounded border border-light-outline-variant px-3 py-2 text-body-md focus:border-expense focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
       <input type="text" placeholder="Type DELETE" class="w-full rounded border border-light-outline-variant px-3 py-2 text-body-md focus:border-expense focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById(&#39;delete-acct-modal&#39;).hidden = true" class="px-gutter-md py-2 rounded border border-light-outline-variant font-label text-label-lg">Cancel</button>
+        <button type="button" class="px-gutter-md py-2 rounded border border-light-outline-variant font-label text-label-lg">Cancel</button>
         <button type="button" class="px-gutter-md py-2 rounded bg-expense text-on-expense font-label text-label-lg">Permanently Delete</button>
       </div>
     </div>
